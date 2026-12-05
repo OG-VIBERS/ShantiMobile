@@ -1,0 +1,36 @@
+# ShantiMobile Changelog
+
+## [Unreleased]
+
+### Added
+- Material You theming (`Theme.Material3.Dynamic`) with dynamic color from wallpaper, light/dark/system toggle
+- 8 bundled layouts: Avro Phonetic, Khipro, Avro Easy, Borno, Munir Optima, National (Jatiya), Probhat, UniBijoy
+- Candidate bar with tap-to-commit, horizontal/vertical orientation, English suggestions toggle
+- AutoCorrect entry management (add/edit/clear)
+- Fixed-layout options: auto vowel form, auto chandra position, old reph, traditional kar joining, kar order, number pad
+- Smart quotation marks toggle
+- Unicode/ANSI (legacy Bijoy) encoding toggle
+- Haptic feedback on keypress
+- One-handed mode (left/right/none)
+- Gesture typing (swipe detection)
+- Resizable key height (40–56dp)
+- English QWERTY subtype for mixed input
+- Input-type-aware views (password hiding, numeric pad)
+- Fullscreen mode in landscape; ≤50% screen in portrait
+- App-level Settings activity (ACTION_MAIN launcher icon)
+- About screen with version and data integrity check
+- Material You settings preference screen with live sync to Rust engine
+- LayoutManager for asset loading and layout switching
+- JNI bridge (shanti-jni) with all engine exports: init, key_down, composing, candidates, switch_layout, get/set/save settings, release
+- Rust workspace: shanti-keysyms, shanti-layout, shanti-paths, shanti-config, shanti-core, shanti-jni
+
+### Changed
+- themes.xml: migrated from `Theme.MaterialComponents` with hardcoded colors to `Theme.Material3.Dynamic` with Material You color tokens
+- ShantiSettingsActivity.kt: migrated from `AppCompatActivity` to `ComponentActivity`; added SharedPreferences change listeners that sync all settings to the Rust engine via JniBridge on every change
+- KeyboardView.kt: removed `obtainStyledAttributes` for theme colors (now uses Material You color tokens from themes.xml); replaced `sumOf { it.width }` with explicit loops for Float compatibility
+- ShantiInputMethodService.kt: added `text: String` type to candidate listener lambda; removed invalid `onCurrentInputConnectionChanged` override; added `setInputConnection` call in `onStartInputView`
+- CandidatesView.kt: marked `OnCandidateSelectedListener` as `fun interface` for SAM conversion
+
+### Fixed
+- Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
+- Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)

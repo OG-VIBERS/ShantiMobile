@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="theme_entries">
+        <item>System</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+    <string-array name="theme_values">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+
+    <string-array name="one_handed_entries">
+        <item>None</item>
+        <item>Left</item>
+        <item>Right</item>
+    </string-array>
+    <string-array name="one_handed_values">
+        <item>none</item>
+        <item>left</item>
+        <item>right</item>
+    </string-array>
+
+    <string-array name="key_height_entries">
+        <item>40 dp</item>
+        <item>44 dp</item>
+        <item>48 dp</item>
+        <item>52 dp</item>
+        <item>56 dp</item>
+    </string-array>
+    <string-array name="key_height_values">
+        <item>40</item>
+        <item>44</item>
+        <item>48</item>
+        <item>52</item>
+        <item>56</item>
+    </string-array>
+
+    <string-array name="candidate_orientation_entries">
+        <item>Horizontal</item>
+        <item>Vertical</item>
+    </string-array>
+    <string-array name="candidate_orientation_values">
+        <item>horizontal</item>
+        <item>vertical</item>
+    </string-array>
+
+    <string-array name="kar_order_entries">
+        <item>Modern</item>
+        <item>Old</item>
+    </string-array>
+    <string-array name="kar_order_values">
+        <item>modern</item>
+        <item>old</item>
+    </string-array>
+
+    <string-array name="encoding_entries">
+        <item>Unicode</item>
+        <item>ANSI (legacy Bijoy)</item>
+    </string-array>
+    <string-array name="encoding_values">
+        <item>unicode</item>
+        <item>ansi</item>
+    </string-array>
+</resources>

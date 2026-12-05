@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/pref_title_theme">
+        <ListPreference
+            android:key="theme"
+            android:title="@string/pref_title_theme"
+            android:summary="@string/pref_summary_theme"
+            android:entries="@array/theme_entries"
+            android:entryValues="@array/theme_values"
+            android:defaultValue="system" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Keyboard">
+        <SwitchPreference
+            android:key="haptic_feedback"
+            android:title="@string/pref_title_haptic_feedback"
+            android:summary="@string/pref_summary_haptic_feedback"
+            android:defaultValue="false" />
+
+        <ListPreference
+            android:key="one_handed_mode"
+            android:title="@string/pref_title_one_handed_mode"
+            android:summary="@string/pref_summary_one_handed_mode"
+            android:entries="@array/one_handed_entries"
+            android:entryValues="@array/one_handed_values"
+            android:defaultValue="none" />
+
+        <SwitchPreference
+            android:key="gesture_typing"
+            android:title="@string/pref_title_gesture_typing"
+            android:summary="@string/pref_summary_gesture_typing"
+            android:defaultValue="false" />
+
+        <ListPreference
+            android:key="key_height"
+            android:title="@string/pref_title_key_height"
+            android:summary="@string/pref_summary_key_height"
+            android:entries="@array/key_height_entries"
+            android:entryValues="@array/key_height_values"
+            android:defaultValue="48" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Phonetic">
+        <SwitchPreference
+            android:key="show_candidate_window"
+            android:title="Show candidate window"
+            android:summary="Enables the suggestion window for phonetic layouts"
+            android:defaultValue="true" />
+
+        <ListPreference
+            android:key="candidate_orientation"
+            android:title="@string/pref_title_candidate_orientation"
+            android:summary="@string/pref_summary_candidate_orientation"
+            android:entries="@array/candidate_orientation_entries"
+            android:entryValues="@array/candidate_orientation_values"
+            android:defaultValue="horizontal" />
+
+        <SwitchPreference
+            android:key="include_english"
+            android:title="@string/pref_title_include_english"
+            android:summary="@string/pref_summary_include_english"
+            android:defaultValue="false" />
+
+        <Preference
+            android:key="manage_autocorrect"
+            android:title="Manage AutoCorrect entries"
+            android:summary="Opens the autocorrect editor" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Fixed Layout">
+        <SwitchPreference
+            android:key="show_previous_window"
+            android:title="Show previous window"
+            android:summary="Shows previous-window suggestions for fixed layouts"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="auto_vowel_form"
+            android:title="@string/pref_title_auto_vowel_form"
+            android:summary="@string/pref_summary_auto_vowel_form"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="auto_chandra_position"
+            android:title="@string/pref_title_auto_chandra_position"
+            android:summary="@string/pref_summary_auto_chandra_position"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="old_reph"
+            android:title="@string/pref_title_old_reph"
+            android:summary="@string/pref_summary_old_reph"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="traditional_kar_joining"
+            android:title="@string/pref_title_traditional_kar_joining"
+            android:summary="@string/pref_summary_traditional_kar_joining"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="number_pad"
+            android:title="@string/pref_title_number_pad"
+            android:summary="@string/pref_summary_number_pad"
+            android:defaultValue="false" />
+
+        <ListPreference
+            android:key="kar_order"
+            android:title="@string/pref_title_kar_order"
+            android:summary="@string/pref_summary_kar_order"
+            android:entries="@array/kar_order_entries"
+            android:entryValues="@array/kar_order_values"
+            android:defaultValue="modern" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="General">
+        <SwitchPreference
+            android:key="smart_quoting"
+            android:title="@string/pref_title_smart_quoting"
+            android:summary="@string/pref_summary_smart_quoting"
+            android:defaultValue="false" />
+
+        <SwitchPreference
+            android:key="enter_closes_prev_window"
+            android:title="Enter key closes previous window"
+            android:summary="Closes the previous-window suggestion list when you press Enter"
+            android:defaultValue="true" />
+
+        <ListPreference
+            android:key="encoding"
+            android:title="@string/pref_title_encoding"
+            android:summary="@string/pref_summary_encoding"
+            android:entries="@array/encoding_entries"
+            android:entryValues="@array/encoding_values"
+            android:defaultValue="unicode" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="About">
+        <Preference
+            android:key="about"
+            android:title="@string/about_title"
+            android:summary="@string/about_data_attribution" />
+        <Preference
+            android:key="check_data"
+            android:title="@string/about_check_data"
+            android:summary="Verify bundled layout and dictionary data" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

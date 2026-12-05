@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.shanti.mobile.ShantiSettingsActivity"
+    android:icon="@drawable/ic_ime">
+
+    <subtype
+        android:name="@string/subtype_avro_phonetic"
+        android:icon="@drawable/ic_subtype_avro"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_avro" />
+
+    <subtype
+        android:name="@string/subtype_khipro"
+        android:icon="@drawable/ic_subtype_khipro"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_khipro" />
+
+    <subtype
+        android:name="@string/subtype_avro_easy"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_avro_easy" />
+
+    <subtype
+        android:name="@string/subtype_borno"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_borno" />
+
+    <subtype
+        android:name="@string/subtype_munir_optima"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_munir_optima" />
+
+    <subtype
+        android:name="@string/subtype_jatiya"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_jatiya" />
+
+    <subtype
+        android:name="@string/subtype_probhat"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_probhat" />
+
+    <subtype
+        android:name="@string/subtype_unibijoy"
+        android:icon="@drawable/ic_subtype_fixed"
+        android:languageTag="bn"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="bn_unibijoy" />
+
+    <subtype
+        android:name="@string/subtype_english"
+        android:icon="@drawable/ic_subtype_english"
+        android:languageTag="en"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="en_qwerty" />
+
+</input-method>

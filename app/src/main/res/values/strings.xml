@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">ShantiMobile</string>
+    <string name="ime_name">Shanti Keyboard</string>
+    <string name="settings_name">Shanti Settings</string>
+
+    <!-- Layout subtype names -->
+    <string name="subtype_avro_phonetic">Avro Phonetic</string>
+    <string name="subtype_khipro">Khipro</string>
+    <string name="subtype_avro_easy">Avro Easy</string>
+    <string name="subtype_borno">Borno</string>
+    <string name="subtype_munir_optima">Munir Optima</string>
+    <string name="subtype_jatiya">National (Jatiya)</string>
+    <string name="subtype_probhat">Probhat</string>
+    <string name="subtype_unibijoy">UniBijoy</string>
+    <string name="subtype_english">English QWERTY</string>
+
+    <!-- Settings keys -->
+    <string name="pref_theme">theme</string>
+    <string name="pref_key_height">key_height</string>
+    <string name="pref_haptic_feedback">haptic_feedback</string>
+    <string name="pref_one_handed_mode">one_handed_mode</string>
+    <string name="pref_gesture_typing">gesture_typing</string>
+    <string name="pref_candidate_orientation">candidate_orientation</string>
+    <string name="pref_smart_quoting">smart_quoting</string>
+    <string name="pref_include_english">include_english</string>
+    <string name="pref_encoding">encoding</string>
+    <string name="pref_auto_vowel_form">auto_vowel_form</string>
+    <string name="pref_auto_chandra_position">auto_chandra_position</string>
+    <string name="pref_old_reph">old_reph</string>
+    <string name="pref_traditional_kar_joining">traditional_kar_joining</string>
+    <string name="pref_number_pad">number_pad</string>
+    <string name="pref_kar_order">kar_order</string>
+
+    <!-- Settings titles -->
+    <string name="pref_title_theme">Theme</string>
+    <string name="pref_title_key_height">Key height</string>
+    <string name="pref_title_haptic_feedback">Haptic feedback</string>
+    <string name="pref_title_one_handed_mode">One-handed mode</string>
+    <string name="pref_title_gesture_typing">Gesture typing</string>
+    <string name="pref_title_candidate_orientation">Candidate orientation</string>
+    <string name="pref_title_smart_quoting">Smart quoting</string>
+    <string name="pref_title_include_english">Include English suggestions</string>
+    <string name="pref_title_encoding">Encoding</string>
+    <string name="pref_title_auto_vowel_form">Auto vowel form</string>
+    <string name="pref_title_auto_chandra_position">Auto chandra position</string>
+    <string name="pref_title_old_reph">Old reph</string>
+    <string name="pref_title_traditional_kar_joining">Traditional kar joining</string>
+    <string name="pref_title_number_pad">Number pad</string>
+    <string name="pref_title_kar_order">Kar order</string>
+
+    <!-- Settings summaries -->
+    <string name="pref_summary_theme">Dynamic color from wallpaper</string>
+    <string name="pref_summary_key_height">Adjustable key size</string>
+    <string name="pref_summary_haptic_feedback">Vibration on keypress</string>
+    <string name="pref_summary_one_handed_mode">Left / right / none</string>
+    <string name="pref_summary_gesture_typing">Slide across keys to type</string>
+    <string name="pref_summary_candidate_orientation">Horizontal / vertical</string>
+    <string name="pref_summary_smart_quoting">Typographic quotation marks</string>
+    <string name="pref_summary_include_english">English alongside Bangla</string>
+    <string name="pref_summary_encoding">Unicode or ANSI (legacy Bijoy)</string>
+    <string name="pref_summary_auto_vowel_form">Automatic vowel-form composition</string>
+    <string name="pref_summary_auto_chandra_position">Automatic chandrabindu placement</string>
+    <string name="pref_summary_old_reph">Uses the old reph form</string>
+    <string name="pref_summary_traditional_kar_joining">Uses traditional kar joining</string>
+    <string name="pref_summary_number_pad">Enables number-pad input</string>
+    <string name="pref_summary_kar_order">Modern or old kar ordering</string>
+
+    <!-- Theme options -->
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <!-- One-handed mode options -->
+    <string name="one_handed_none">None</string>
+    <string name="one_handed_left">Left</string>
+    <string name="one_handed_right">Right</string>
+
+    <!-- Kar order options -->
+    <string name="kar_order_modern">Modern</string>
+    <string name="kar_order_old">Old</string>
+
+    <!-- Encoding options -->
+    <string name="encoding_unicode">Unicode</string>
+    <string name="encoding_ansi">ANSI (legacy Bijoy)</string>
+
+    <!-- About -->
+    <string name="about_title">About ShantiMobile</string>
+    <string name="about_version">Version</string>
+    <string name="about_data_attribution">Layout and dictionary data from OpenBangla Keyboard and OmicronLab Avro Keyboard.</string>
+    <string name="about_check_data">Check data integrity</string>
+</resources>

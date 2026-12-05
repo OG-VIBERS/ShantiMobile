@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/shanti-keysyms",
+    "crates/shanti-layout",
+    "crates/shanti-paths",
+    "crates/shanti-config",
+    "crates/shanti-core",
+    "crates/shanti-jni",
+]
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.shanti-core]
+opt-level = "z"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

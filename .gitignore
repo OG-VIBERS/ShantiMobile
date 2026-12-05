@@ -1,0 +1,18 @@
+# Rust
+target/
+**/*.rs.bak
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+app/src/main/jniLibs/
+*.iml
+.idea/
+local.properties
+*.apk
+*.aab
+
+# OS
+.DS_Store
+Thumbs.db

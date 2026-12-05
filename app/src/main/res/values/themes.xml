@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base theme: Material You (Material 3) with dynamic color from wallpaper -->
+    <style name="Theme.ShantiMobile" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/m3_refPrimary</item>
+        <item name="colorOnPrimary">@color/m3_refOnPrimary</item>
+        <item name="colorPrimaryContainer">@color/m3_refPrimaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/m3_refOnPrimaryContainer</item>
+        <item name="colorSecondary">@color/m3_refSecondary</item>
+        <item name="colorOnSecondary">@color/m3_refOnSecondary</item>
+        <item name="colorSecondaryContainer">@color/m3_refSecondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/m3_refOnSecondaryContainer</item>
+        <item name="colorTertiary">@color/m3_refTertiary</item>
+        <item name="colorOnTertiary">@color/m3_refOnTertiary</item>
+        <item name="colorTertiaryContainer">@color/m3_refTertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/m3_refOnTertiaryContainer</item>
+        <item name="colorSurface">@color/m3_refSurface</item>
+        <item name="colorOnSurface">@color/m3_refOnSurface</item>
+        <item name="colorOutline">@color/m3_refOutline</item>
+        <item name="colorOutlineVariant">@color/m3_refOutlineVariant</item>
+    </style>
+
+    <!-- Settings activity theme: Material You with dynamic color -->
+    <style name="Theme.ShantiMobile.Settings" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/m3_refPrimary</item>
+        <item name="colorOnPrimary">@color/m3_refOnPrimary</item>
+        <item name="colorPrimaryContainer">@color/m3_refPrimaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/m3_refOnPrimaryContainer</item>
+        <item name="colorSurface">@color/m3_refSurface</item>
+        <item name="colorOnSurface">@color/m3_refOnSurface</item>
+    </style>
+
+</resources>

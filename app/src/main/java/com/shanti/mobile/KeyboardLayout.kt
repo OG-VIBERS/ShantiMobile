@@ -32,6 +32,7 @@ data class KeyboardLayout(
     val name: String,
     val rows: List<List<Key>>,
     val directOutput: Boolean = false,
+    val fixedLayout: Boolean = false,
 )
 
 /**

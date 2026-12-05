@@ -189,7 +189,7 @@ class LayoutManager private constructor(
                 }
             }
         }
-        return KeyboardLayout(entry.displayName, rows)
+        return KeyboardLayout(entry.displayName, rows, fixedLayout = true)
     }
 
     /** Display name for a layout id. */

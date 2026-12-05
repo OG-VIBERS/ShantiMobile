@@ -34,6 +34,7 @@ class KeyboardView @JvmOverloads constructor(
     private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var layout: KeyboardLayout = DefaultLayouts.QWERTY_PHONETIC
+    private var baseLayout: KeyboardLayout = DefaultLayouts.QWERTY_PHONETIC
     private var listener: OnKeyboardActionListener? = null
 
     private var keySizePx = 0f
@@ -48,6 +49,17 @@ class KeyboardView @JvmOverloads constructor(
     private var altGr = false
     private var passwordMode = false
     private var numberPad = false
+    private var previewMode = false
+
+    private val specialCodes = setOf(
+        KeyEvent.KEYCODE_SHIFT_LEFT,
+        KeyEvent.KEYCODE_SHIFT_RIGHT,
+        KeyEvent.KEYCODE_ALT_RIGHT,
+        KeyEvent.KEYCODE_DEL,
+        KeyEvent.KEYCODE_SPACE,
+        KeyEvent.KEYCODE_ENTER,
+        KeyEvent.KEYCODE_NUMPAD_ENTER,
+    )
 
     /** Currently pressed key (for visual feedback), or null. */
     private var pressedKey: Key? = null
@@ -84,9 +96,20 @@ class KeyboardView @JvmOverloads constructor(
 
     /** Set the keyboard layout to render. */
     fun setLayout(layout: KeyboardLayout) {
-        this.layout = layout
+        baseLayout = layout
+        refreshLayout()
+    }
+
+    /** Swap between the active layout and the symbol page. */
+    private fun refreshLayout() {
+        layout = if (numberPad) DefaultLayouts.QWERTY_SYMBOLS else baseLayout
         requestLayout()
         invalidate()
+    }
+
+    /** In settings preview, taps do not type. */
+    fun setPreviewMode(enabled: Boolean) {
+        previewMode = enabled
     }
 
     fun setOnKeyboardActionListener(l: OnKeyboardActionListener) {
@@ -103,22 +126,31 @@ class KeyboardView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun activeOutput(key: Key): String? = KeyOutput.resolve(key, shifted, altGr)
+
+    private fun activeText(key: Key): String {
+        val output = activeOutput(key)
+        if (output != null) return output
+        return if (shifted && key.label.length == 1 && key.label[0].isLowerCase()) {
+            key.label.uppercase()
+        } else {
+            key.label
+        }
+    }
+
     fun setPasswordMode(p: Boolean) {
         passwordMode = p
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun setInputType(inputClass: Int, inputVariation: Int) {
-        if (inputClass == EditorInfo.TYPE_CLASS_NUMBER) {
-            setLayout(DefaultLayouts.QWERTY_SYMBOLS)
-        } else {
-            setLayout(DefaultLayouts.QWERTY_PHONETIC)
-        }
+        numberPad = inputClass == EditorInfo.TYPE_CLASS_NUMBER
+        refreshLayout()
     }
 
     fun setNumberPad(n: Boolean) {
         numberPad = n
-        if (n) setLayout(DefaultLayouts.QWERTY_SYMBOLS)
-        else setLayout(DefaultLayouts.QWERTY_PHONETIC)
+        refreshLayout()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -126,7 +158,6 @@ class KeyboardView @JvmOverloads constructor(
         val heightSize = View.MeasureSpec.getSize(heightMeasureSpec)
 
         val availableWidth = widthSize.toFloat() - paddingLeft - paddingRight
-        val density = context.resources.displayMetrics.density
 
         // Find max keys per row and max total width multiplier
         var maxKeysPerRow = 1
@@ -199,10 +230,7 @@ class KeyboardView @JvmOverloads constructor(
         // Pressed overlay omitted: background color change provides feedback.
 
         // Key label: onPrimary when pressed, onSurface otherwise.
-        var label = key.label
-        if (shifted && label.isNotEmpty() && label.first().isLowerCase()) {
-            label = label.uppercase()
-        }
+        val label = activeText(key)
         labelPaint.textSize = keySizePx * 0.35f
         labelPaint.getTextBounds(label, 0, label.length, textBounds)
         val textX = x + width / 2f
@@ -286,7 +314,17 @@ class KeyboardView @JvmOverloads constructor(
                 altGr = !altGr
                 invalidate()
             }
-            else -> listener?.onKey(key.primaryCode, key.primaryCode)
+            else -> {
+                if (previewMode) return
+                val output = activeOutput(key)
+                when {
+                    output != null -> listener?.onText(output)
+                    layout.directOutput && key.primaryCode !in specialCodes ->
+                        listener?.onText(activeText(key))
+                    layout.fixedLayout -> Unit // no mapped output: key does nothing
+                    else -> listener?.onKey(key.primaryCode, key.primaryCode)
+                }
+            }
         }
     }
 

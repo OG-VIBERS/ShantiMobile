@@ -6,7 +6,8 @@
 
 use shanti_config::Config;
 pub use shanti_keysyms::VirtualKey;
-use shanti_layout::{KeyMode, LayoutFile};
+pub use shanti_layout::KeyMode;
+use shanti_layout::LayoutFile;
 use shanti_paths::Paths;
 use std::collections::HashMap;
 use std::path::Path;

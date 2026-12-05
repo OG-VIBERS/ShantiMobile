@@ -7,7 +7,7 @@
 use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jobject, jstring};
 use jni::JNIEnv;
-use shanti_core::{Engine, KeyResult, VirtualKey};
+use shanti_core::{Engine, KeyMode, KeyResult, VirtualKey};
 use std::mem::ManuallyDrop;
 use std::path::Path;
 use std::sync::Mutex;
@@ -23,13 +23,17 @@ where
     guard.as_mut().map(|eng| f(eng))
 }
 
-/// Result code returned by `native_key_down`.
-#[repr(i32)]
-enum KeyResultCode {
-    Commit = 0,
-    Compose = 1,
-    ClearCompose = 2,
-    None = 3,
+/// Encode a key result for the Kotlin host as JSON: the result code plus the
+/// payload text (commit/compose). The engine clears its own state after a
+/// commit, so the text must travel in this call.
+fn key_result_json(result: &KeyResult) -> String {
+    let (code, text) = match result {
+        KeyResult::Commit(text) => (0, text.as_str()),
+        KeyResult::Compose(text) => (1, text.as_str()),
+        KeyResult::ClearCompose => (2, ""),
+        KeyResult::None => (3, ""),
+    };
+    serde_json::json!({ "code": code, "text": text }).to_string()
 }
 
 /// Convert a `JString` into a raw `jstring` without running its destructor.
@@ -57,18 +61,18 @@ pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeInit(
     *ENGINE.lock().unwrap() = Some(engine);
 }
 
-/// `native_key_down(key_type: Int, char_code: Int) -> Int`
+/// `native_key_down(key_type: Int, char_code: Int) -> String`
 ///
 /// key_type: 0=BackSpace, 1=Return, 2=Space, 3=Char(char_code)
-/// Returns: 0=Commit, 1=Compose, 2=ClearCompose, 3=None
+/// Returns JSON: `{"code": 0=Commit|1=Compose|2=ClearCompose|3=None, "text": "..."}`
 #[no_mangle]
 pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeKeyDown(
-    _env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
     key_type: jint,
     char_code: jint,
-) -> jint {
-    let code = with_engine(|eng| match key_type {
+) -> jstring {
+    let result = with_engine(|eng| match key_type {
         0 => eng.key_down(VirtualKey::BackSpace),
         1 => eng.key_down(VirtualKey::Return),
         2 => eng.key_down(VirtualKey::Space),
@@ -76,13 +80,10 @@ pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeKeyDown(
             char::from_u32(char_code as u32).unwrap_or('\0'),
         )),
         _ => KeyResult::None,
-    });
-    match code {
-        Some(KeyResult::Commit(_)) => KeyResultCode::Commit as jint,
-        Some(KeyResult::Compose(_)) => KeyResultCode::Compose as jint,
-        Some(KeyResult::ClearCompose) => KeyResultCode::ClearCompose as jint,
-        Some(KeyResult::None) | None => KeyResultCode::None as jint,
-    }
+    })
+    .unwrap_or(KeyResult::None);
+    let json = key_result_json(&result);
+    jstring_into_raw(env.new_string(json).expect("key result"))
 }
 
 /// `native_get_composing() -> String`
@@ -161,6 +162,30 @@ pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeLoadLayout(
     ok as jboolean
 }
 
+/// `native_layout_output(layout_name: String, key_name: String, alt_gr: Boolean) -> String`
+///
+/// Returns the mapped character for a fixed-layout key, or an empty string.
+#[no_mangle]
+pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeLayoutOutput(
+    mut env: JNIEnv,
+    _class: JClass,
+    layout_name: JString,
+    key_name: JString,
+    alt_gr: jboolean,
+) -> jstring {
+    let layout: String = env.get_string(&layout_name).expect("layout_name").into();
+    let key: String = env.get_string(&key_name).expect("key_name").into();
+    let mode = if alt_gr != 0 {
+        KeyMode::AltGr
+    } else {
+        KeyMode::Normal
+    };
+    let output = with_engine(|eng| eng.layout_output(&layout, &key, mode))
+        .flatten()
+        .unwrap_or_default();
+    jstring_into_raw(env.new_string(output).expect("layout output"))
+}
+
 /// `native_set_dictionary(json_array: String) -> Void`
 #[no_mangle]
 pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeSetDictionary(
@@ -223,4 +248,22 @@ pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeSaveSettings(
 #[no_mangle]
 pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeRelease(_env: JNIEnv, _class: JClass) {
     *ENGINE.lock().unwrap() = None;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn key_result_json_carries_text() {
+        let json = key_result_json(&KeyResult::Commit("আমি".into()));
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["code"], 0);
+        assert_eq!(value["text"], "আমি");
+
+        let json = key_result_json(&KeyResult::ClearCompose);
+        let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(value["code"], 2);
+        assert_eq!(value["text"], "");
+    }
 }

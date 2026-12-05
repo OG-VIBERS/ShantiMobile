@@ -2,7 +2,9 @@ package com.shanti.mobile.jni
 
 import android.content.Context
 import android.view.inputmethod.InputConnection
+import com.shanti.mobile.KeyResult
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * JNI bridge between the Kotlin IME service and the Rust Shanti engine.
@@ -17,6 +19,7 @@ class JniBridge private constructor(private val context: Context) {
 
     private var inputConnection: InputConnection? = null
     private var isInitialized = false
+    private var engineInitialized = false
 
     companion object {
         @Volatile private var instance: JniBridge? = null
@@ -39,8 +42,9 @@ class JniBridge private constructor(private val context: Context) {
     }
 
     fun initEngine(filesDir: String) {
-        if (!isInitialized) return
+        if (!isInitialized || engineInitialized) return
         nativeInit(filesDir)
+        engineInitialized = true
     }
 
     fun loadLayout(layoutName: String, json: String): Boolean {
@@ -58,17 +62,38 @@ class JniBridge private constructor(private val context: Context) {
         inputConnection = ic
     }
 
-    fun keyDown(keyType: String, char: Char? = null): Int {
-        if (!isInitialized) return 3 // None
+    fun keyDown(keyType: String, char: Char? = null): KeyResult {
+        if (!isInitialized) return KeyResult(KeyResult.NONE, "")
         val typeCode = when (keyType) {
             "backspace" -> 0
             "return" -> 1
             "space" -> 2
             "char" -> 3
-            else -> return 3
+            else -> return KeyResult(KeyResult.NONE, "")
         }
-        val charCode = if (typeCode == 3 && char != null) char.code.toInt() else 0
-        return nativeKeyDown(typeCode, charCode)
+        val charCode = if (typeCode == 3 && char != null) char.code else 0
+        return try {
+            val obj = JSONObject(nativeKeyDown(typeCode, charCode))
+            KeyResult(
+                obj.optInt("code", KeyResult.NONE),
+                obj.optString("text", ""),
+            )
+        } catch (_: Exception) {
+            KeyResult(KeyResult.NONE, "")
+        }
+    }
+
+    fun setComposingText(text: String) {
+        inputConnection?.setComposingText(text, 1)
+    }
+
+    fun finishComposing() {
+        inputConnection?.finishComposingText()
+    }
+
+    fun layoutOutput(layoutName: String, keyName: String, altGr: Boolean): String {
+        if (!isInitialized) return ""
+        return nativeLayoutOutput(layoutName, keyName, altGr)
     }
 
     fun getComposing(): String {
@@ -99,8 +124,9 @@ class JniBridge private constructor(private val context: Context) {
         ic.commitText(text, 1)
     }
 
-    fun switchLayout(layoutName: String) {
-        if (isInitialized) nativeSwitchLayout(layoutName)
+    fun switchLayout(layoutName: String): Boolean {
+        if (!isInitialized) return false
+        return nativeSwitchLayout(layoutName)
     }
 
     fun getSetting(section: String, key: String, defaultValue: String): String {
@@ -120,17 +146,19 @@ class JniBridge private constructor(private val context: Context) {
             nativeRelease()
         }
         inputConnection = null
+        engineInitialized = false
     }
 
     // Native method declarations — implemented in `shanti-jni` crate
-    private external fun nativeInit(filesDir: String): Long
+    private external fun nativeInit(filesDir: String)
     private external fun nativeLoadLayout(layoutName: String, json: String): Boolean
     private external fun nativeSetDictionary(jsonArray: String)
-    private external fun nativeKeyDown(keyType: Int, charCode: Int): Int
+    private external fun nativeKeyDown(keyType: Int, charCode: Int): String
     private external fun nativeGetComposing(): String
     private external fun nativeGetCandidates(): String
     private external fun nativeClearComposing()
-    private external fun nativeSwitchLayout(layoutName: String)
+    private external fun nativeSwitchLayout(layoutName: String): Boolean
+    private external fun nativeLayoutOutput(layoutName: String, keyName: String, altGr: Boolean): String
     private external fun nativeGetSetting(section: String, key: String, defaultValue: String): String
     private external fun nativeSetSetting(section: String, key: String, value: String)
     private external fun nativeSaveSettings()

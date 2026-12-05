@@ -127,32 +127,28 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     /**
-     * Handle the JNI key result code:
-     *   0 = Commit — commit composing text to the input field
-     *   1 = Compose — show composing text as candidate
+     * Handle the engine key result:
+     *   0 = Commit — commit the result text to the input field
+     *   1 = Compose — composing text is refreshed by updateCandidates()
      *   2 = ClearCompose — clear composing state
      *   3 = None — no visible change
      */
-    private fun handleKeyResult(result: Int) {
-        when (result) {
-            0 -> {
-                // Commit: send composing text to the application field
-                val composing = jniBridge.getComposing()
-                if (composing.isNotEmpty()) {
-                    jniBridge.commitText(composing)
-                }
+    private fun handleKeyResult(result: KeyResult) {
+        when (result.code) {
+            KeyResult.COMMIT -> {
+                jniBridge.commitText(result.text)
                 jniBridge.clearComposing()
                 setCandidatesViewShown(false)
             }
-            1 -> {
+            KeyResult.COMPOSE -> {
                 // Compose: candidates will be refreshed by updateCandidates()
             }
-            2 -> {
+            KeyResult.CLEAR -> {
                 // ClearCompose: clear composing state
                 jniBridge.clearComposing()
                 setCandidatesViewShown(false)
             }
-            3 -> { /* None — no action */ }
+            KeyResult.NONE -> { /* None — no action */ }
         }
     }
 

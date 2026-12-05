@@ -164,9 +164,14 @@ class CandidatesView @JvmOverloads constructor(
         }
 
         maxScrollPx = 0f
+        val desiredHeight = if (candidates.isEmpty()) {
+            0
+        } else {
+            (chipHeightPx + paddingTop + paddingBottom).toInt()
+        }
         setMeasuredDimension(
             widthSize,
-            heightSize.coerceAtLeast((chipHeightPx + paddingTop + paddingBottom).toInt()),
+            if (heightSize > 0) min(desiredHeight, heightSize) else desiredHeight,
         )
     }
 

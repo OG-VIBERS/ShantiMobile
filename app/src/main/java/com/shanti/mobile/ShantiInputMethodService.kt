@@ -2,9 +2,15 @@ package com.shanti.mobile
 
 import android.content.Context
 import android.inputmethodservice.InputMethodService
+import android.os.Build
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodSubtype
+import android.widget.LinearLayout
+import androidx.preference.PreferenceManager
 import com.shanti.mobile.jni.JniBridge
 
 /**
@@ -12,16 +18,23 @@ import com.shanti.mobile.jni.JniBridge
  *
  * Extends [InputMethodService] to provide a Bangla keyboard IME on Android.
  * The Rust engine drives transliteration/layout logic through [JniBridge];
- * this class owns all Android IME APIs (input view, candidates view,
+ * this class owns all Android IME APIs (input view, inline composing,
  * [InputConnection], [EditorInfo] input-type handling).
+ *
+ * The suggestion row is the first row inside the input view, above the keys,
+ * matching Android keyboard conventions. Desktop-style inline composing is
+ * mirrored with [InputConnection.setComposingText].
  */
 class ShantiInputMethodService : InputMethodService() {
 
     private lateinit var jniBridge: JniBridge
+    private lateinit var layoutManager: LayoutManager
     private lateinit var keyboardView: KeyboardView
     private lateinit var candidatesView: CandidatesView
 
     private var currentEditorInfo: EditorInfo? = null
+    private var showCandidateWindow = true
+    private var cachedSubtypeExtra: String? = null
     private var isShifted = false
     private var isAltGr = false
 
@@ -29,34 +42,53 @@ class ShantiInputMethodService : InputMethodService() {
         super.onCreate()
         jniBridge = JniBridge.init(this)
         jniBridge.initEngine(filesDir.toString())
+        layoutManager = LayoutManager.init(this)
     }
 
-    override fun onCreateInputView(): android.view.View {
-        keyboardView = KeyboardView(this, null)
-        keyboardView.setOnKeyboardActionListener(object : KeyboardView.OnKeyboardActionListener {
-            override fun onPress(primaryCode: Int) {}
-            override fun onRelease(primaryCode: Int) {}
-            override fun onKey(primaryCode: Int, keyCode: Int) {
-                onKeyTap(primaryCode, keyCode)
-            }
-            override fun onText(text: CharSequence) {
-                handleCommitResult(text.toString())
-            }
-            override fun swipeLeft() { swipeGesture(SwipeDirection.Left) }
-            override fun swipeRight() { swipeGesture(SwipeDirection.Right) }
-            override fun swipeUp() { swipeGesture(SwipeDirection.Up) }
-            override fun swipeDown() { swipeGesture(SwipeDirection.Down) }
-        })
-        return keyboardView
-    }
-
-    override fun onCreateCandidatesView(): android.view.View? {
-        candidatesView = CandidatesView(this, null)
-        candidatesView.setOnCandidateSelectedListener { text: String ->
-            handleCommitResult(text)
+    override fun onCreateInputView(): View {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        return candidatesView
+
+        candidatesView = CandidatesView(this, null).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+            visibility = View.GONE
+            setOnCandidateSelectedListener { text: String ->
+                commitCandidate(text)
+            }
+        }
+
+        keyboardView = KeyboardView(this, null).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            )
+            setOnKeyboardActionListener(object : KeyboardView.OnKeyboardActionListener {
+                override fun onPress(primaryCode: Int) {}
+                override fun onRelease(primaryCode: Int) {}
+                override fun onKey(primaryCode: Int, keyCode: Int) {
+                    onKeyTap(primaryCode, keyCode)
+                }
+                override fun onText(text: CharSequence) {
+                    handleTextInput(text.toString())
+                }
+                override fun swipeLeft() { swipeGesture(SwipeDirection.Left) }
+                override fun swipeRight() { swipeGesture(SwipeDirection.Right) }
+                override fun swipeUp() { swipeGesture(SwipeDirection.Up) }
+                override fun swipeDown() { swipeGesture(SwipeDirection.Down) }
+            })
+        }
+
+        container.addView(candidatesView)
+        container.addView(keyboardView)
+        return container
     }
+
+    override fun onCreateCandidatesView(): View? = null
 
     override fun onStartInputView(editorInfo: EditorInfo, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
@@ -79,83 +111,193 @@ class ShantiInputMethodService : InputMethodService() {
         }
 
         // Numeric fields: show numeric pad
-        if (inputClass == EditorInfo.TYPE_CLASS_NUMBER) {
-            keyboardView.setNumberPad(true)
-        } else {
-            keyboardView.setNumberPad(false)
-        }
+        keyboardView.setNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER)
 
-        // Restore previous composing state
         jniBridge.setInputConnection(currentInputConnection)
-        val composing = jniBridge.getComposing()
-        if (composing.isNotEmpty()) {
-            candidatesView.showCandidates(jniBridge.getCandidates())
+        applyPreferences()
+        applySubtypeOrSavedLayout()
+        updateCandidates()
+    }
+
+    override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype) {
+        super.onCurrentInputMethodSubtypeChanged(newSubtype)
+        cachedSubtypeExtra = newSubtype.extraValue
+        if (!::keyboardView.isInitialized) return
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+        }
+        applySubtypeOrSavedLayout()
+        updateCandidates()
+    }
+
+    override fun onFinishInput() {
+        super.onFinishInput()
+        jniBridge.finishComposing()
+        jniBridge.clearComposing()
+        if (::candidatesView.isInitialized) {
+            candidatesView.clear()
+            candidatesView.visibility = View.GONE
         }
     }
 
+    private fun applyPreferences() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        showCandidateWindow = prefs.getBoolean("show_candidate_window", true)
+        val orientation = if (prefs.getString("candidate_orientation", "horizontal") == "vertical") {
+            CandidatesView.Orientation.VERTICAL
+        } else {
+            CandidatesView.Orientation.HORIZONTAL
+        }
+        candidatesView.setOrientation(orientation)
+    }
+
+    /**
+     * Pick the active layout from the current IME subtype, falling back to the
+     * layout saved in settings. The English subtype uses the built-in Latin
+     * QWERTY and never overwrites the stored Bangla layout.
+     */
+    private fun applySubtypeOrSavedLayout() {
+        val extra = currentSubtypeExtra()
+        if (SubtypeMapping.isEnglish(extra)) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+            keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
+            return
+        }
+
+        val mapped = SubtypeMapping.layoutFor(extra)
+        val saved = PreferenceManager.getDefaultSharedPreferences(this)
+            .getString("layout", "avrophonetic") ?: "avrophonetic"
+        val id = mapped ?: saved
+        layoutManager.select(id, persist = mapped != null)
+        keyboardView.setLayout(layoutManager.buildKeyboardLayout(layoutManager.currentLayout))
+    }
+
+    private fun currentSubtypeExtra(): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.currentInputMethodSubtype
+                ?.extraValue
+        }
+        return cachedSubtypeExtra
+    }
+
     private fun onKeyTap(primaryCode: Int, keyCode: Int) {
-        when {
-            keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT -> {
+        when (keyCode) {
+            KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> {
                 isShifted = !isShifted
                 keyboardView.setShifted(isShifted)
             }
-            keyCode == KeyEvent.KEYCODE_ALT_RIGHT -> {
+            KeyEvent.KEYCODE_ALT_RIGHT -> {
                 isAltGr = !isAltGr
                 keyboardView.setAltGr(isAltGr)
             }
-            keyCode == KeyEvent.KEYCODE_DEL -> {
-                val result = jniBridge.keyDown("backspace")
-                handleKeyResult(result)
-            }
-            keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                val result = jniBridge.keyDown("return")
-                handleKeyResult(result)
-            }
-            keyCode == KeyEvent.KEYCODE_SPACE -> {
-                val result = jniBridge.keyDown("space")
-                handleKeyResult(result)
-            }
+            KeyEvent.KEYCODE_DEL -> handleBackspace()
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> handleEnter()
+            KeyEvent.KEYCODE_SPACE -> handleSpace()
             else -> {
                 val ch = primaryCode.toChar()
                 if (ch.isLetterOrDigit() || ch.isWhitespace() || ch > ' ' && ch <= '~') {
-                    val result = jniBridge.keyDown("char", ch)
-                    handleKeyResult(result)
+                    handleKeyResult(jniBridge.keyDown("char", ch))
+                    updateCandidates()
                 }
             }
+        }
+    }
+
+    /**
+     * Apply a key result from the engine:
+     *   [KeyResult.COMPOSE] sets the inline preedit,
+     *   [KeyResult.COMMIT] commits the returned text,
+     *   [KeyResult.CLEAR] ends the preedit,
+     *   [KeyResult.NONE] leaves the field alone.
+     */
+    private fun handleKeyResult(result: KeyResult) {
+        when (result.code) {
+            KeyResult.COMPOSE -> {
+                jniBridge.setComposingText(result.text)
+                updateCandidates()
+            }
+            KeyResult.COMMIT -> {
+                jniBridge.commitText(result.text)
+                jniBridge.clearComposing()
+                updateCandidates()
+            }
+            KeyResult.CLEAR -> {
+                jniBridge.finishComposing()
+                updateCandidates()
+            }
+            KeyResult.NONE -> Unit
+        }
+    }
+
+    private fun handleBackspace() {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            handleKeyResult(jniBridge.keyDown("backspace"))
+        } else {
+            deleteBackward()
         }
         updateCandidates()
     }
 
     /**
-     * Handle the engine key result:
-     *   0 = Commit — commit the result text to the input field
-     *   1 = Compose — composing text is refreshed by updateCandidates()
-     *   2 = ClearCompose — clear composing state
-     *   3 = None — no visible change
+     * Delete one user-perceived character from the field. Conjuncts and
+     * combining marks are one grapheme cluster but several code points, so
+     * the count is converted before calling the code-point API.
      */
-    private fun handleKeyResult(result: KeyResult) {
-        when (result.code) {
-            KeyResult.COMMIT -> {
-                jniBridge.commitText(result.text)
-                jniBridge.clearComposing()
-                setCandidatesViewShown(false)
-            }
-            KeyResult.COMPOSE -> {
-                // Compose: candidates will be refreshed by updateCandidates()
-            }
-            KeyResult.CLEAR -> {
-                // ClearCompose: clear composing state
-                jniBridge.clearComposing()
-                setCandidatesViewShown(false)
-            }
-            KeyResult.NONE -> { /* None — no action */ }
+    private fun deleteBackward() {
+        val ic: InputConnection = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+        val count = GraphemeDelete.lastClusterCodePoints(before)
+        if (count > 0) {
+            ic.deleteSurroundingTextInCodePoints(count, 0)
         }
     }
 
-    private fun handleCommitResult(text: String) {
+    private fun handleSpace() {
+        handleKeyResult(jniBridge.keyDown("space"))
+        jniBridge.commitText(" ")
+        updateCandidates()
+    }
+
+    private fun handleEnter() {
+        handleKeyResult(jniBridge.keyDown("return"))
+
+        val info = currentEditorInfo
+        val imeOptions = info?.imeOptions ?: 0
+        val action = imeOptions and EditorInfo.IME_MASK_ACTION
+        val noEnterAction = imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
+        val multiline = info != null &&
+            info.inputType and EditorInfo.TYPE_MASK_CLASS == EditorInfo.TYPE_CLASS_TEXT &&
+            info.inputType and EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE != 0
+
+        if (info != null && action != EditorInfo.IME_ACTION_NONE && !noEnterAction && !multiline) {
+            currentInputConnection?.performEditorAction(action)
+        } else {
+            jniBridge.commitText("\n")
+        }
+        updateCandidates()
+    }
+
+    /** Text from a direct-output (Latin) or fixed-layout key. */
+    private fun handleTextInput(text: String) {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+        }
+        jniBridge.commitText(text)
+        updateCandidates()
+    }
+
+    /** Candidate tap: commit the suggestion and drop the raw phonetic buffer. */
+    private fun commitCandidate(text: String) {
         jniBridge.commitText(text)
         jniBridge.clearComposing()
-        setCandidatesViewShown(false)
+        candidatesView.clear()
+        updateCandidates()
     }
 
     private fun swipeGesture(direction: SwipeDirection) {
@@ -164,13 +306,14 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun updateCandidates() {
-        val candidates = jniBridge.getCandidates()
-        if (candidates.isNotEmpty()) {
-            candidatesView.showCandidates(candidates)
-            setCandidatesViewShown(true)
-        } else {
+        if (!::candidatesView.isInitialized) return
+        val candidates = if (showCandidateWindow) jniBridge.getCandidates() else emptyList()
+        if (candidates.isEmpty()) {
             candidatesView.clear()
-            setCandidatesViewShown(false)
+            candidatesView.visibility = View.GONE
+        } else {
+            candidatesView.showCandidates(candidates)
+            candidatesView.visibility = View.VISIBLE
         }
     }
 

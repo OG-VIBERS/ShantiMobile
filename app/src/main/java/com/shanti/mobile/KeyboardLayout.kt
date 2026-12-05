@@ -118,6 +118,9 @@ object DefaultLayouts {
 
     val QWERTY_SYMBOLS = KeyboardLayout(
         name = "Symbols",
+        // Digit and symbol keycaps are their own output; committing the label
+        // avoids routing Android keycodes through the phonetic engine.
+        directOutput = true,
         rows = listOf(
             listOf(
                 key(KeyEvent.KEYCODE_1, "1"),

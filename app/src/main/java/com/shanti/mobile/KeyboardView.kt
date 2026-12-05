@@ -2,6 +2,7 @@ package com.shanti.mobile
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.TypedArray
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -69,9 +70,16 @@ class KeyboardView @JvmOverloads constructor(
     }
 
     private fun loadThemeColors() {
-        keyPaint.color = 0xFFFFFBFE.toInt() // colorSurface
-        labelPaint.color = 0xFF1C1B1F.toInt() // colorOnSurface
-        pressedPaint.color = 0xFF6750A4.toInt() // colorPrimary
+        val attrs = intArrayOf(
+            com.google.android.material.R.attr.colorSurface,
+            com.google.android.material.R.attr.colorOnSurface,
+            com.google.android.material.R.attr.colorPrimary,
+        )
+        context.theme.obtainStyledAttributes(attrs).use { ta ->
+            keyPaint.color = ta.getColor(0, 0xFFFFFBFE.toInt())      // colorSurface
+            labelPaint.color = ta.getColor(1, 0xFF1C1B1F.toInt())   // colorOnSurface
+            pressedPaint.color = ta.getColor(2, 0xFF6750A4.toInt()) // colorPrimary
+        }
     }
 
     /** Set the keyboard layout to render. */
@@ -184,7 +192,7 @@ class KeyboardView @JvmOverloads constructor(
         val isPressed = pressedKey?.primaryCode == key.primaryCode
 
         // Key background: primary when pressed, surface otherwise.
-        keyPaint.color = if (isPressed) 0xFF6750A4.toInt() else 0xFFFFFBFE.toInt()
+        keyPaint.color = if (isPressed) pressedPaint.color else keyPaint.color
         val rect = RectF(x, y, x + width, y + height)
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, keyPaint)
 
@@ -199,7 +207,7 @@ class KeyboardView @JvmOverloads constructor(
         labelPaint.getTextBounds(label, 0, label.length, textBounds)
         val textX = x + width / 2f
         val textY = y + height / 2f + textBounds.height() / 2f
-        labelPaint.color = if (isPressed) 0xFFFFFFFF.toInt() else 0xFF1C1B1F.toInt()
+        labelPaint.color = if (isPressed) 0xFFFFFFFF.toInt() else labelPaint.color
         canvas.drawText(label, textX, textY, labelPaint)
     }
 
@@ -285,7 +293,6 @@ class KeyboardView @JvmOverloads constructor(
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = KeyboardView::class.java.name
-        info.setRoleDescription("Keyboard")
         info.isClickable = true
     }
 

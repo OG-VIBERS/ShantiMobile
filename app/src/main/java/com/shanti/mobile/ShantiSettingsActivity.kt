@@ -1,6 +1,5 @@
 package com.shanti.mobile
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -33,6 +32,7 @@ class ShantiSettingsActivity : AppCompatActivity() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.settings_prefs, rootKey)
             jniBridge = JniBridge.init(requireContext())
+            jniBridge.initEngine(requireContext().filesDir.toString())
         }
 
         override fun onResume() {
@@ -61,23 +61,6 @@ class ShantiSettingsActivity : AppCompatActivity() {
                 jniBridge.setSetting("general", key, value.toString())
             }
             jniBridge.saveSettings()
-        }
-
-        companion object {
-            @JvmStatic
-            fun saveSetting(context: Context, key: String, value: String) {
-                PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit()
-                    .putString(key, value)
-                    .apply()
-            }
-
-            @JvmStatic
-            fun getSetting(context: Context, key: String, defaultValue: String): String {
-                return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(key, defaultValue)
-                    ?: defaultValue
-            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.shanti.mobile
 
 import android.content.Context
+import android.content.res.TypedArray
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -41,15 +42,19 @@ class CandidatesView @JvmOverloads constructor(
     private var cornerRadiusPx = 0f
 
     private var selectedIndex: Int = -1
+    private var pressedIndex: Int? = null
 
     /** Reusable text bounds to avoid per-draw allocations. */
     private val textBounds = Rect()
+
+    private var minTouchTargetPx = 0f
 
     init {
         val density = context.resources.displayMetrics.density
         chipHeightPx = 48f * density // 48dp minimum touch target
         chipGapPx = 8f * density
         cornerRadiusPx = 24f * density
+        minTouchTargetPx = 48f * density
 
         chipPaint.style = Paint.Style.FILL
         textPaint.style = Paint.Style.FILL
@@ -61,9 +66,16 @@ class CandidatesView @JvmOverloads constructor(
     }
 
     private fun loadThemeColors() {
-        chipPaint.color = 0xFFF7F2FA.toInt() // surface container
-        textPaint.color = 0xFF1C1B1F.toInt() // on surface
-        selectedPaint.color = 0xFF6750A4.toInt() // primary
+        val attrs = intArrayOf(
+            com.google.android.material.R.attr.colorSurfaceContainer,
+            com.google.android.material.R.attr.colorOnSurface,
+            com.google.android.material.R.attr.colorPrimary,
+        )
+        context.theme.obtainStyledAttributes(attrs).use { ta ->
+            chipPaint.color = ta.getColor(0, 0xFFF7F2FA.toInt())   // colorSurfaceContainer
+            textPaint.color = ta.getColor(1, 0xFF1C1B1F.toInt())   // colorOnSurface
+            selectedPaint.color = ta.getColor(2, 0xFF6750A4.toInt()) // colorPrimary
+        }
     }
 
     /** Show candidate suggestions. Clears previous selection. */
@@ -110,7 +122,7 @@ class CandidatesView @JvmOverloads constructor(
         var x = paddingLeft.toFloat()
         val y = paddingTop.toFloat()
         for ((i, candidate) in candidates.withIndex()) {
-            drawChip(canvas, candidate, x, y, chipWidthPx, chipHeightPx, i == selectedIndex)
+            drawChip(canvas, candidate, x, y, chipWidthPx, chipHeightPx, i == selectedIndex, i == pressedIndex)
             x += chipWidthPx + chipGapPx
         }
     }
@@ -123,9 +135,14 @@ class CandidatesView @JvmOverloads constructor(
         width: Float,
         height: Float,
         isSelected: Boolean,
+        isPressed: Boolean,
     ) {
         val rect = RectF(x, y, x + width, y + height)
-        chipPaint.color = if (isSelected) selectedPaint.color else chipPaint.color
+        chipPaint.color = when {
+            isPressed -> selectedPaint.color // pressed tint
+            isSelected -> selectedPaint.color // selected tint
+            else -> chipPaint.color // default surface
+        }
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, chipPaint)
 
         textPaint.textSize = height * 0.45f
@@ -133,30 +150,65 @@ class CandidatesView @JvmOverloads constructor(
         textPaint.getTextBounds(text, 0, text.length, textBounds)
         val textX = x + width / 2f
         val textY = y + height / 2f + textBounds.height() / 2f
-        textPaint.color = if (isSelected) 0xFFFFFFFF.toInt() else textPaint.color
+        textPaint.color = if (isPressed || isSelected) 0xFFFFFFFF.toInt() else textPaint.color
         canvas.drawText(text, textX, textY, textPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val index = findChipAt(event.x, event.y)
-            if (index != null && index < candidates.size) {
-                selectedIndex = index
-                invalidate()
-                val text = candidates[index]
-                listener?.onCandidateSelected(text)
-                selectedIndex = -1
-                invalidate()
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val index = findChipAt(event.x, event.y)
+                if (index != null && index < candidates.size) {
+                    pressedIndex = index
+                    invalidate()
+                }
+                return true
             }
-            return true
+            MotionEvent.ACTION_MOVE -> {
+                val index = findChipAt(event.x, event.y)
+                if (pressedIndex != null && index != pressedIndex) {
+                    pressedIndex = null
+                    invalidate()
+                } else if (pressedIndex == null && index != null) {
+                    pressedIndex = index
+                    invalidate()
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                val index = pressedIndex
+                pressedIndex = null
+                invalidate()
+                if (index != null && findChipAt(event.x, event.y) == index && index < candidates.size) {
+                    selectedIndex = index
+                    invalidate()
+                    val text = candidates[index]
+                    listener?.onCandidateSelected(text)
+                    selectedIndex = -1
+                    invalidate()
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                pressedIndex = null
+                invalidate()
+                return true
+            }
         }
         return super.onTouchEvent(event)
     }
 
     private fun findChipAt(x: Float, y: Float): Int? {
         var chipX = paddingLeft.toFloat()
+        val density = resources.displayMetrics.density
+        val minChipWidth = 48f * density
         for ((i, _) in candidates.withIndex()) {
-            if (x >= chipX && x <= chipX + chipWidthPx && y >= paddingTop && y <= paddingTop + chipHeightPx) {
+            // Expand hit area to minTouchTargetPx for accessibility
+            val hitLeft = chipX - kotlin.math.max(0f, (minTouchTargetPx - chipWidthPx) / 2)
+            val hitRight = chipX + chipWidthPx + kotlin.math.max(0f, (minTouchTargetPx - chipWidthPx) / 2)
+            val hitTop = paddingTop.toFloat() - kotlin.math.max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+            val hitBottom = paddingTop.toFloat() + chipHeightPx + kotlin.math.max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+            if (x >= hitLeft && x <= hitRight && y >= hitTop && y <= hitBottom) {
                 return i
             }
             chipX += chipWidthPx + chipGapPx

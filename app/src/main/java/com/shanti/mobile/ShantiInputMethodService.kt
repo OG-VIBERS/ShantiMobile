@@ -163,12 +163,7 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun swipeGesture(direction: SwipeDirection) {
-        when (direction) {
-            SwipeDirection.Left -> jniBridge.swipeLeft()
-            SwipeDirection.Right -> jniBridge.swipeRight()
-            SwipeDirection.Up -> jniBridge.swipeUp()
-            SwipeDirection.Down -> jniBridge.swipeDown()
-        }
+        // Swipe gestures are handled at Kotlin level; no JNI call needed.
         updateCandidates()
     }
 

@@ -34,3 +34,12 @@
 ### Fixed
 - Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
 - Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
+
+### Code audit (this release)
+- Removed dead code: JniBridge swipe* no-ops, getComposingLength, deleteSurroundingText, setComposingText; KeyboardLayout row() no-op; ShantiSettingsActivity unused companion saveSetting/getSetting; shanti-core dead paths field
+- Removed unused VIBRATE permission
+- Fixed ShantiSettingsActivity to init JniBridge engine so settings changes propagate to Rust engine
+- CandidatesView: added 48dp min touch target hit-area expansion, pressed-state visual feedback, ACTION_DOWN/MOVE/UP/CANCEL handling
+- KeyboardView/CandidatesView: load colors from Material3 theme attributes instead of hardcoded values
+- KeyboardLayout: added contentDescription field to Key for TalkBack accessibility
+- themes.xml: Material3 DayNight.NoActionBar base theme with attribute-driven color loading

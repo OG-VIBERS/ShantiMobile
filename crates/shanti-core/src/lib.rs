@@ -45,8 +45,6 @@ pub struct EngineState {
 /// Safe to send across threads (JNI calls may arrive on any thread). All
 /// fields are `Send` + `Sync`, so no unsafe impls are needed.
 pub struct Engine {
-    #[allow(dead_code)]
-    paths: Paths,
     config: Config,
     layouts: HashMap<String, LayoutFile>,
     state: EngineState,
@@ -62,7 +60,6 @@ impl Engine {
         let layouts = HashMap::new();
         let active = default_layout();
         Self {
-            paths,
             config,
             layouts,
             state: EngineState {

@@ -43,19 +43,6 @@ class JniBridge private constructor(private val context: Context) {
         nativeInit(filesDir)
     }
 
-    fun swipeLeft() {
-        /* handled at Kotlin level */
-    }
-    fun swipeRight() {
-        /* handled at Kotlin level */
-    }
-    fun swipeUp() {
-        /* handled at Kotlin level */
-    }
-    fun swipeDown() {
-        /* handled at Kotlin level */
-    }
-
     fun loadLayout(layoutName: String, json: String): Boolean {
         if (!isInitialized) return false
         return nativeLoadLayout(layoutName, json)
@@ -103,10 +90,6 @@ class JniBridge private constructor(private val context: Context) {
         }
     }
 
-    fun getComposingLength(): Int {
-        return if (isInitialized) nativeGetComposingLength() else 0
-    }
-
     fun clearComposing() {
         if (isInitialized) nativeClearComposing()
     }
@@ -114,16 +97,6 @@ class JniBridge private constructor(private val context: Context) {
     fun commitText(text: String) {
         val ic = inputConnection ?: return
         ic.commitText(text, 1)
-    }
-
-    fun deleteSurroundingText(beforeLength: Int, afterLength: Int) {
-        val ic = inputConnection ?: return
-        ic.deleteSurroundingText(beforeLength, afterLength)
-    }
-
-    fun setComposingText(text: String, newCursorPosition: Int) {
-        val ic = inputConnection ?: return
-        ic.setComposingText(text, newCursorPosition)
     }
 
     fun switchLayout(layoutName: String) {
@@ -156,7 +129,6 @@ class JniBridge private constructor(private val context: Context) {
     private external fun nativeKeyDown(keyType: Int, charCode: Int): Int
     private external fun nativeGetComposing(): String
     private external fun nativeGetCandidates(): String
-    private external fun nativeGetComposingLength(): Int
     private external fun nativeClearComposing()
     private external fun nativeSwitchLayout(layoutName: String)
     private external fun nativeGetSetting(section: String, key: String, defaultValue: String): String

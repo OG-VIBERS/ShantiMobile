@@ -15,6 +15,7 @@ data class Key(
     val label: String,
     val secondaryCodes: List<Int> = emptyList(),
     val width: Float = 1.0f,
+    val contentDescription: String = "",
 )
 
 /**
@@ -31,11 +32,8 @@ data class KeyboardLayout(val name: String, val rows: List<List<Key>>)
  */
 object DefaultLayouts {
 
-    private fun row(keys: List<Key>, rowIdx: Int) =
-        keys.withIndex().map { (i, k) -> k.copy() }
-
-    private fun key(code: Int, label: String, width: Float = 1.0f) =
-        Key(code, label, width = width)
+    private fun key(code: Int, label: String, width: Float = 1.0f, contentDescription: String = "") =
+        Key(code, label, width = width, contentDescription = contentDescription)
 
     val QWERTY_PHONETIC = KeyboardLayout(
         name = "QWERTY Phonetic",
@@ -64,7 +62,7 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_L, "l"),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.5f),
+                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.5f, "Shift"),
                 key(KeyEvent.KEYCODE_Z, "z"),
                 key(KeyEvent.KEYCODE_X, "x"),
                 key(KeyEvent.KEYCODE_C, "c"),
@@ -72,12 +70,12 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_B, "b"),
                 key(KeyEvent.KEYCODE_N, "n"),
                 key(KeyEvent.KEYCODE_M, "m"),
-                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f),
+                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f, "Delete"),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_ALT_RIGHT, "123", 1.5f),
-                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f),
-                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f),
+                key(KeyEvent.KEYCODE_ALT_RIGHT, "123", 1.5f, "Symbols"),
+                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f, "Space"),
+                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter"),
             ),
         ),
     )
@@ -98,7 +96,7 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_0, "0"),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_SHIFT_LEFT, "ABC", 1.5f),
+                key(KeyEvent.KEYCODE_SHIFT_LEFT, "ABC", 1.5f, "Alphabet"),
                 key(KeyEvent.KEYCODE_PERIOD, "."),
                 key(KeyEvent.KEYCODE_COMMA, ","),
                 key(KeyEvent.KEYCODE_AT, "@"),
@@ -106,12 +104,12 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_PLUS, "+"),
                 key(KeyEvent.KEYCODE_MINUS, "-"),
                 key(KeyEvent.KEYCODE_EQUALS, "="),
-                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f),
+                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f, "Delete"),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_ALT_RIGHT, "abc", 1.5f),
-                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f),
-                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f),
+                key(KeyEvent.KEYCODE_ALT_RIGHT, "abc", 1.5f, "Alphabet"),
+                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f, "Space"),
+                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter"),
             ),
         ),
     )

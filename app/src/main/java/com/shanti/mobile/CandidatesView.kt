@@ -9,8 +9,12 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Candidate bar showing suggestion chips above the keyboard.
@@ -39,7 +43,17 @@ class CandidatesView @JvmOverloads constructor(
     private var chipWidthPx = 0f
     private var chipHeightPx = 0f
     private var chipGapPx = 0f
+    private var verticalGapPx = 0f
     private var cornerRadiusPx = 0f
+
+    private var orientation = Orientation.HORIZONTAL
+    private var verticalScrollPx = 0f
+    private var maxScrollPx = 0f
+    private var downY = 0f
+    private var lastY = 0f
+    private var isDragging = false
+
+    private val touchSlop: Int by lazy { ViewConfiguration.get(context).scaledTouchSlop }
 
     private var selectedIndex: Int = -1
     private var pressedIndex: Int? = null
@@ -53,6 +67,7 @@ class CandidatesView @JvmOverloads constructor(
         val density = context.resources.displayMetrics.density
         chipHeightPx = 48f * density // 48dp minimum touch target
         chipGapPx = 8f * density
+        verticalGapPx = 6f * density
         cornerRadiusPx = 24f * density
         minTouchTargetPx = 48f * density
 
@@ -78,10 +93,24 @@ class CandidatesView @JvmOverloads constructor(
         }
     }
 
+    /** Orientation of the candidate strip. */
+    enum class Orientation { HORIZONTAL, VERTICAL }
+
+    /** Switch between a single scrolling row and a stacked, scrollable list. */
+    fun setOrientation(orientation: Orientation) {
+        this.orientation = orientation
+        verticalScrollPx = 0f
+        pressedIndex = null
+        selectedIndex = -1
+        requestLayout()
+        invalidate()
+    }
+
     /** Show candidate suggestions. Clears previous selection. */
     fun showCandidates(candidates: List<String>) {
         this.candidates = candidates
         selectedIndex = -1
+        verticalScrollPx = verticalScrollPx.coerceIn(0f, maxScrollPx)
         requestLayout()
         invalidate()
     }
@@ -101,8 +130,29 @@ class CandidatesView @JvmOverloads constructor(
         val widthSize = View.MeasureSpec.getSize(widthMeasureSpec)
         val heightSize = View.MeasureSpec.getSize(heightMeasureSpec)
 
-        // Compute chip width based on available width (max 5 chips visible)
         val availableWidth = widthSize.toFloat() - paddingLeft - paddingRight
+
+        if (orientation == Orientation.VERTICAL) {
+            chipWidthPx = availableWidth
+            val visibleRows = min(candidates.size, 3)
+            val totalHeight = if (candidates.isEmpty()) {
+                0f
+            } else {
+                candidates.size * chipHeightPx + (candidates.size - 1) * verticalGapPx
+            }
+            val desiredHeight = if (visibleRows == 0) {
+                0f
+            } else {
+                visibleRows * chipHeightPx + (visibleRows - 1) * verticalGapPx
+            }
+            maxScrollPx = max(0f, totalHeight - desiredHeight)
+            verticalScrollPx = verticalScrollPx.coerceIn(0f, maxScrollPx)
+            val measured = (desiredHeight + paddingTop + paddingBottom).toInt()
+            setMeasuredDimension(widthSize, min(measured, heightSize))
+            return
+        }
+
+        // Compute chip width based on available width (max 5 chips visible)
         val maxVisible = minOf(candidates.size, 5)
         val totalGaps = (maxVisible - 1) * chipGapPx
         chipWidthPx = if (maxVisible > 0) (availableWidth - totalGaps) / maxVisible else 0f
@@ -113,11 +163,35 @@ class CandidatesView @JvmOverloads constructor(
             chipWidthPx = minChipWidth
         }
 
-        setMeasuredDimension(widthSize, heightSize.coerceAtLeast((chipHeightPx + paddingTop + paddingBottom).toInt()))
+        maxScrollPx = 0f
+        setMeasuredDimension(
+            widthSize,
+            heightSize.coerceAtLeast((chipHeightPx + paddingTop + paddingBottom).toInt()),
+        )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+
+        if (orientation == Orientation.VERTICAL) {
+            var y = paddingTop - verticalScrollPx
+            for ((i, candidate) in candidates.withIndex()) {
+                if (y + chipHeightPx >= paddingTop && y <= height - paddingBottom) {
+                    drawChip(
+                        canvas,
+                        candidate,
+                        paddingLeft.toFloat(),
+                        y,
+                        chipWidthPx,
+                        chipHeightPx,
+                        i == selectedIndex,
+                        i == pressedIndex,
+                    )
+                }
+                y += chipHeightPx + verticalGapPx
+            }
+            return
+        }
 
         var x = paddingLeft.toFloat()
         val y = paddingTop.toFloat()
@@ -157,6 +231,9 @@ class CandidatesView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                downY = event.y
+                lastY = event.y
+                isDragging = false
                 val index = findChipAt(event.x, event.y)
                 if (index != null && index < candidates.size) {
                     pressedIndex = index
@@ -165,21 +242,41 @@ class CandidatesView @JvmOverloads constructor(
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                val index = findChipAt(event.x, event.y)
-                if (pressedIndex != null && index != pressedIndex) {
-                    pressedIndex = null
-                    invalidate()
-                } else if (pressedIndex == null && index != null) {
-                    pressedIndex = index
-                    invalidate()
+                if (orientation == Orientation.VERTICAL) {
+                    val dy = event.y - downY
+                    if (!isDragging && abs(dy) > touchSlop) {
+                        isDragging = true
+                        pressedIndex = null
+                    }
+                    if (isDragging) {
+                        verticalScrollPx =
+                            (verticalScrollPx - (event.y - lastY)).coerceIn(0f, maxScrollPx)
+                        lastY = event.y
+                        invalidate()
+                    }
+                } else {
+                    val index = findChipAt(event.x, event.y)
+                    if (pressedIndex != null && index != pressedIndex) {
+                        pressedIndex = null
+                        invalidate()
+                    } else if (pressedIndex == null && index != null) {
+                        pressedIndex = index
+                        invalidate()
+                    }
                 }
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 val index = pressedIndex
+                val wasDragging = isDragging
                 pressedIndex = null
+                isDragging = false
                 invalidate()
-                if (index != null && findChipAt(event.x, event.y) == index && index < candidates.size) {
+                if (!wasDragging &&
+                    index != null &&
+                    findChipAt(event.x, event.y) == index &&
+                    index < candidates.size
+                ) {
                     selectedIndex = index
                     invalidate()
                     val text = candidates[index]
@@ -191,6 +288,7 @@ class CandidatesView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_CANCEL -> {
                 pressedIndex = null
+                isDragging = false
                 invalidate()
                 return true
             }
@@ -199,15 +297,30 @@ class CandidatesView @JvmOverloads constructor(
     }
 
     private fun findChipAt(x: Float, y: Float): Int? {
+        if (orientation == Orientation.VERTICAL) {
+            var chipY = paddingTop - verticalScrollPx
+            for ((i, _) in candidates.withIndex()) {
+                val hitLeft = paddingLeft.toFloat()
+                val hitRight = hitLeft + chipWidthPx
+                val hitTop = chipY - max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+                val hitBottom = chipY + chipHeightPx +
+                    max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+                if (x >= hitLeft && x <= hitRight && y >= hitTop && y <= hitBottom) {
+                    return i
+                }
+                chipY += chipHeightPx + verticalGapPx
+            }
+            return null
+        }
+
         var chipX = paddingLeft.toFloat()
-        val density = resources.displayMetrics.density
-        val minChipWidth = 48f * density
         for ((i, _) in candidates.withIndex()) {
             // Expand hit area to minTouchTargetPx for accessibility
-            val hitLeft = chipX - kotlin.math.max(0f, (minTouchTargetPx - chipWidthPx) / 2)
-            val hitRight = chipX + chipWidthPx + kotlin.math.max(0f, (minTouchTargetPx - chipWidthPx) / 2)
-            val hitTop = paddingTop.toFloat() - kotlin.math.max(0f, (minTouchTargetPx - chipHeightPx) / 2)
-            val hitBottom = paddingTop.toFloat() + chipHeightPx + kotlin.math.max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+            val hitLeft = chipX - max(0f, (minTouchTargetPx - chipWidthPx) / 2)
+            val hitRight = chipX + chipWidthPx + max(0f, (minTouchTargetPx - chipWidthPx) / 2)
+            val hitTop = paddingTop.toFloat() - max(0f, (minTouchTargetPx - chipHeightPx) / 2)
+            val hitBottom = paddingTop.toFloat() + chipHeightPx +
+                max(0f, (minTouchTargetPx - chipHeightPx) / 2)
             if (x >= hitLeft && x <= hitRight && y >= hitTop && y <= hitBottom) {
                 return i
             }

@@ -13,6 +13,9 @@ shanti-layout = { path = "../shanti-layout" }
 shanti-config = { path = "../shanti-config" }
 shanti-paths = { path = "../shanti-paths" }
 serde_json = "1"
+# Avro/Khipro phonetic transliteration, the same rule engine the desktop
+# `riti` method uses. Pure Rust, no runtime dependencies, Android-safe.
+okkhor = { version = "0.8", features = ["khipro"] }
 
 [lints]
 workspace = true

@@ -32,6 +32,7 @@
 - CandidatesView.kt: marked `OnCandidateSelectedListener` as `fun interface` for SAM conversion
 
 ### Fixed
+- Phonetic transliteration now uses the desktop `okkhor` Avro/Khipro rule engine over a raw Latin word buffer, fixing multi-character mappings (e.g. `ni` → `নি`, `kotha` → `কথা`) and backspace over kars/conjuncts
 - Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
 - Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
 

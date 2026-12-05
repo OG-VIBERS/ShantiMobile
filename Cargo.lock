@@ -93,6 +93,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
+name = "okkhor"
+version = "0.8.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67017e8384e3c8d9c803a4fe3e1a91c314df0558e63133e077a7ea94f646793e"
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -170,6 +176,7 @@ version = "0.1.0"
 name = "shanti-core"
 version = "0.1.0"
 dependencies = [
+ "okkhor",
  "serde_json",
  "shanti-config",
  "shanti-keysyms",

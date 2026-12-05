@@ -87,6 +87,7 @@ impl Engine {
             self.state.active_layout = name.to_string();
             self.state.composing.clear();
             self.state.candidates.clear();
+            self.phonetic.clear();
             Ok(())
         } else {
             Err(format!("layout not loaded: {}", name))
@@ -110,6 +111,7 @@ impl Engine {
 
     /// Feed a composing string directly (used by phonetic transliteration).
     pub fn set_composing(&mut self, text: String) {
+        self.phonetic.clear();
         self.state.composing = text.clone();
         self.state.cursor_pos = text.len();
         self.state.candidates = self.suggest(&text);
@@ -117,6 +119,7 @@ impl Engine {
 
     /// Commit current composing text and clear.
     pub fn commit_composing(&mut self) -> Option<String> {
+        self.phonetic.clear();
         if self.state.composing.is_empty() {
             return None;
         }
@@ -159,7 +162,19 @@ impl Engine {
     // ---- internal handlers ----
 
     fn handle_backspace(&mut self) -> KeyResult {
-        if !self.state.composing.is_empty() {
+        // Phonetic input keeps the raw Latin keystrokes and re-converts the
+        // whole word, so a backspace must remove a Latin character rather than
+        // a Bangla glyph (which may be a kar or part of a conjunct).
+        if self.is_phonetic_layout() && !self.phonetic.is_empty() {
+            self.state.composing = self.phonetic.backspace();
+            self.state.cursor_pos = self.state.composing.len();
+            self.state.candidates = self.suggest(&self.state.composing);
+            if self.state.composing.is_empty() {
+                KeyResult::ClearCompose
+            } else {
+                KeyResult::Compose(self.state.composing.clone())
+            }
+        } else if !self.state.composing.is_empty() {
             self.state.composing.pop();
             self.state.cursor_pos = self.state.composing.len();
             self.state.candidates = self.suggest(&self.state.composing);
@@ -184,6 +199,7 @@ impl Engine {
             self.state.composing.clear();
             self.state.cursor_pos = 0;
             self.state.candidates.clear();
+            self.phonetic.clear();
             KeyResult::Commit(text)
         } else {
             self.handle_commit()
@@ -191,19 +207,27 @@ impl Engine {
     }
 
     fn handle_char(&mut self, ch: char) -> KeyResult {
-        // Apply phonetic transliteration if the layout is phonetic.
-        if self.state.active_layout == "avrophonetic" || self.state.active_layout == "khipro" {
-            if let Some(bangla) = self.phonetic.transliterate(&self.state.composing, ch) {
-                self.state.composing.push_str(&bangla);
+        // Phonetic layouts keep a raw Latin buffer and transliterate the whole
+        // word on every keystroke. Avro rules are context-sensitive and
+        // longest-match (e.g. "ni" -> "নি", not "ন" + "ই"), so converting a
+        // single character at a time cannot reproduce the desktop engine.
+        if self.is_phonetic_layout() {
+            if self.state.active_layout == "khipro" {
+                self.phonetic.set_method(PhoneticMethod::Khipro);
             } else {
-                self.state.composing.push(ch);
+                self.phonetic.set_method(PhoneticMethod::Avro);
             }
+            self.state.composing = self.phonetic.push(ch);
         } else {
             self.state.composing.push(ch);
         }
         self.state.cursor_pos = self.state.composing.len();
         self.state.candidates = self.suggest(&self.state.composing);
         KeyResult::Compose(self.state.composing.clone())
+    }
+
+    fn is_phonetic_layout(&self) -> bool {
+        matches!(self.state.active_layout.as_str(), "avrophonetic" | "khipro")
     }
 
     /// Dictionary-backed candidate suggestions (prefix match).
@@ -228,11 +252,25 @@ fn default_layout() -> &'static str {
     "avrophonetic"
 }
 
-/// Phonetic transliteration engine (Avro phonetic mapping).
+/// Phonetic transliteration engine (Avro / Khipro).
 ///
-/// Maps Latin keystrokes to Bangla script using the standard Avro phonetic
-/// rules. This is a minimal but functional subset sufficient for basic typing.
-pub struct PhoneticEngine;
+/// Wraps the same `okkhor` rule engine the desktop `riti` method uses. It
+/// keeps the raw Latin keystrokes for the current word and re-runs the
+/// context-sensitive, longest-match conversion over the whole buffer each
+/// time, so multi-character mappings and conjuncts match the desktop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PhoneticMethod {
+    Avro,
+    Khipro,
+}
+
+pub struct PhoneticEngine {
+    avro: okkhor::parser::Parser,
+    khipro: okkhor::khipro::KhiproPhonetic,
+    method: PhoneticMethod,
+    /// Raw Latin keystrokes for the current word.
+    raw: String,
+}
 
 impl Default for PhoneticEngine {
     fn default() -> Self {
@@ -242,76 +280,52 @@ impl Default for PhoneticEngine {
 
 impl PhoneticEngine {
     pub fn new() -> Self {
-        Self
+        Self {
+            avro: okkhor::parser::Parser::new_phonetic(),
+            khipro: okkhor::khipro::KhiproPhonetic::new(),
+            method: PhoneticMethod::Avro,
+            raw: String::new(),
+        }
     }
 
-    /// Transliterate the last Latin syllable in `composing` plus the new char `ch`
-    /// into Bangla script. Returns `None` if no mapping applies (fall back to raw char).
-    ///
-    /// Handles basic Avro mappings: vowel signs, consonants, and conjuncts.
-    pub fn transliterate(&self, _composing: &str, ch: char) -> Option<String> {
-        BANGLA_MAP
-            .iter()
-            .find(|(c, _)| *c == ch)
-            .map(|(_, s)| s.to_string())
+    /// Select the phonetic rule set, clearing any in-progress word when it
+    /// changes.
+    fn set_method(&mut self, method: PhoneticMethod) {
+        if self.method != method {
+            self.method = method;
+            self.raw.clear();
+        }
+    }
+
+    /// Append a raw Latin character and return the transliterated word.
+    pub fn push(&mut self, ch: char) -> String {
+        self.raw.push(ch);
+        self.convert()
+    }
+
+    /// Remove the last raw Latin character and return the transliterated word.
+    pub fn backspace(&mut self) -> String {
+        self.raw.pop();
+        self.convert()
+    }
+
+    /// Discard the in-progress word (after commit, layout switch, etc.).
+    pub fn clear(&mut self) {
+        self.raw.clear();
+    }
+
+    /// Whether there are raw keystrokes in the current word.
+    pub fn is_empty(&self) -> bool {
+        self.raw.is_empty()
+    }
+
+    fn convert(&self) -> String {
+        match self.method {
+            PhoneticMethod::Avro => self.avro.convert(&self.raw),
+            PhoneticMethod::Khipro => self.khipro.convert(&self.raw),
+        }
     }
 }
-
-/// Basic Avro phonetic map: Latin character → Bangla script.
-const BANGLA_MAP: &[(char, &str)] = &[
-    ('a', "অ"),
-    ('A', "অ"),
-    ('b', "ব"),
-    ('B', "ব"),
-    ('c', "ক"),
-    ('C', "ক"),
-    ('d', "ড"),
-    ('D', "ড"),
-    ('e', "এ"),
-    ('E', "এ"),
-    ('f', "ফ"),
-    ('F', "ফ"),
-    ('g', "গ"),
-    ('G', "গ"),
-    ('h', "হ"),
-    ('H', "হ"),
-    ('i', "ই"),
-    ('I', "ই"),
-    ('j', "জ"),
-    ('J', "জ"),
-    ('k', "ক"),
-    ('K', "ক"),
-    ('l', "ল"),
-    ('L', "ল"),
-    ('m', "ম"),
-    ('M', "ম"),
-    ('n', "ন"),
-    ('N', "ন"),
-    ('o', "ও"),
-    ('O', "ও"),
-    ('p', "প"),
-    ('P', "প"),
-    ('q', "ক"),
-    ('Q', "ক"),
-    ('r', "র"),
-    ('R', "র"),
-    ('s', "স"),
-    ('S', "স"),
-    ('t', "ট"),
-    ('T', "ট"),
-    ('u', "উ"),
-    ('U', "উ"),
-    ('v', "ভ"),
-    ('V', "ভ"),
-    ('w', "ও"),
-    ('W', "ও"),
-    ('x', "ক্স"),
-    ('X', "ক্স"),
-    ('y', "য়"),
-    ('Y', "য়"),
-    ('z', "জ"),
-    ('Z', "জ"),
-];
 
 #[cfg(test)]
 mod tests {
@@ -322,22 +336,64 @@ mod tests {
         let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-test"));
         assert_eq!(
             eng.key_down(VirtualKey::Char('a')),
-            KeyResult::Compose("অ".into())
+            KeyResult::Compose("আ".into())
         );
-        assert_eq!(eng.state().composing, "অ");
+        assert_eq!(eng.state().composing, "আ");
         assert_eq!(
             eng.key_down(VirtualKey::Char('m')),
-            KeyResult::Compose("অম".into())
+            KeyResult::Compose("আম".into())
         );
         assert_eq!(
             eng.key_down(VirtualKey::Char('i')),
-            KeyResult::Compose("অমই".into())
+            KeyResult::Compose("আমি".into())
         );
         match eng.key_down(VirtualKey::Space) {
-            KeyResult::Commit(t) => assert_eq!(t, "অমই"),
+            KeyResult::Commit(t) => assert_eq!(t, "আমি"),
             other => panic!("expected Commit, got {:?}", other),
         }
         assert!(eng.state().composing.is_empty());
+    }
+
+    #[test]
+    fn multi_char_avro_mappings_match_desktop() {
+        // Avro rules are context-sensitive: these cannot be produced by a
+        // single-character lookup table.
+        let cases = [
+            ("ni", "নি"),
+            ("kotha", "কথা"),
+            ("ami", "আমি"),
+            ("kkhet", "ক্ষেত"),
+            ("bangla", "বাংলা"),
+            ("cch", "চ্ছ"),
+        ];
+        for (latin, expected) in cases {
+            let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-avro"));
+            let mut last = String::new();
+            for ch in latin.chars() {
+                match eng.key_down(VirtualKey::Char(ch)) {
+                    KeyResult::Compose(t) | KeyResult::Commit(t) => last = t,
+                    other => panic!("unexpected result for {:?}: {:?}", latin, other),
+                }
+            }
+            assert_eq!(last, expected, "transliteration of {:?}", latin);
+        }
+    }
+
+    #[test]
+    fn phonetic_backspace_operates_on_latin_buffer() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-bs"));
+        eng.key_down(VirtualKey::Char('n'));
+        assert_eq!(
+            eng.key_down(VirtualKey::Char('i')),
+            KeyResult::Compose("নি".into())
+        );
+        // Backspace removes the Latin 'i', leaving the consonant only, rather
+        // than removing a Bangla glyph.
+        assert_eq!(
+            eng.key_down(VirtualKey::BackSpace),
+            KeyResult::Compose("ন".into())
+        );
+        assert_eq!(eng.key_down(VirtualKey::BackSpace), KeyResult::ClearCompose);
     }
 
     #[test]
@@ -347,9 +403,9 @@ mod tests {
         eng.key_down(VirtualKey::Char('b'));
         assert_eq!(
             eng.key_down(VirtualKey::BackSpace),
-            KeyResult::Compose("অ".into())
+            KeyResult::Compose("আ".into())
         );
-        assert_eq!(eng.state().composing, "অ");
+        assert_eq!(eng.state().composing, "আ");
     }
 
     #[test]

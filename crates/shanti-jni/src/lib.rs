@@ -131,10 +131,7 @@ pub extern "C" fn Java_com_shanti_mobile_jni_JniBridge_nativeClearComposing(
     _class: JClass,
 ) {
     if let Some(eng) = ENGINE.lock().unwrap().as_mut() {
-        let st = eng.state_mut();
-        st.composing.clear();
-        st.cursor_pos = 0;
-        st.candidates.clear();
+        eng.reset_composing();
     }
 }
 

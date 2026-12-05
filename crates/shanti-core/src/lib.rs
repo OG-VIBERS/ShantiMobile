@@ -6,7 +6,7 @@
 
 use shanti_config::Config;
 pub use shanti_keysyms::VirtualKey;
-use shanti_layout::LayoutFile;
+use shanti_layout::{KeyMode, LayoutFile};
 use shanti_paths::Paths;
 use std::collections::HashMap;
 use std::path::Path;
@@ -157,6 +157,30 @@ impl Engine {
     /// Load dictionary words for candidate suggestions.
     pub fn set_dictionary(&mut self, words: Vec<String>) {
         self.dictionary = words;
+    }
+
+    /// Look up the mapped output for a fixed layout key.
+    pub fn layout_output(
+        &self,
+        layout_name: &str,
+        key_name: &str,
+        mode: KeyMode,
+    ) -> Option<String> {
+        self.layouts
+            .get(layout_name)?
+            .layout
+            .get_named(key_name, mode)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+    }
+
+    /// Discard the current word: composing text, candidates, and the raw
+    /// phonetic buffer. Used after candidate selection and field changes.
+    pub fn reset_composing(&mut self) {
+        self.phonetic.clear();
+        self.state.composing.clear();
+        self.state.cursor_pos = 0;
+        self.state.candidates.clear();
     }
 
     // ---- internal handlers ----
@@ -453,5 +477,49 @@ mod tests {
         assert_eq!(cands.len(), 2);
         assert_eq!(cands[0].text, "আমি");
         assert_eq!(cands[1].text, "আমরা");
+    }
+
+    #[test]
+    fn layout_output_reads_loaded_fixed_layout() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-output"));
+        eng.load_layout(
+            "Probhat",
+            r#"{"info":{"layout":{"name":"Probhat"}},"type":"fixed","layout":{"Key_a_Normal":"া","Key_Z_Normal":"্য"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            eng.layout_output("Probhat", "a", KeyMode::Normal),
+            Some("া".into())
+        );
+        assert_eq!(
+            eng.layout_output("Probhat", "Z", KeyMode::Normal),
+            Some("্য".into())
+        );
+        assert_eq!(eng.layout_output("Probhat", "q", KeyMode::Normal), None);
+        assert_eq!(eng.layout_output("Missing", "a", KeyMode::Normal), None);
+    }
+
+    #[test]
+    fn reset_composing_clears_phonetic_buffer() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-reset"));
+        eng.key_down(VirtualKey::Char('k'));
+        assert!(
+            !eng.phonetic.is_empty(),
+            "raw buffer should hold the letter"
+        );
+        eng.reset_composing();
+        assert!(eng.phonetic.is_empty());
+        assert!(eng.state().composing.is_empty());
+        assert!(eng.state().candidates.is_empty());
+    }
+
+    #[test]
+    fn space_commit_has_no_trailing_space() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-space"));
+        eng.key_down(VirtualKey::Char('a'));
+        match eng.key_down(VirtualKey::Space) {
+            KeyResult::Commit(text) => assert_eq!(text, "আ"),
+            other => panic!("expected Commit, got {:?}", other),
+        }
     }
 }

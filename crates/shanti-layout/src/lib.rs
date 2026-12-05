@@ -68,6 +68,12 @@ impl LayoutMap {
             .get(&format!("{}_{}", key_code, mode.as_str()))
             .map(|s| s.as_str())
     }
+
+    /// Look up a desktop layout key by its bare name (e.g. `a`, `Z`,
+    /// `Semicolon`), prefixing the `Key_` schema used by the layout files.
+    pub fn get_named(&self, key_name: &str, mode: KeyMode) -> Option<&str> {
+        self.get(&format!("Key_{}", key_name), mode)
+    }
 }
 
 /// Modifier mode for a key.
@@ -104,5 +110,17 @@ mod tests {
         let json = r#"{"info":{"layout":{"name":"X"}},"layout":{}}"#;
         let lf: LayoutFile = serde_json::from_str(json).unwrap();
         assert_eq!(lf.r#type, LayoutType::Fixed);
+    }
+
+    #[test]
+    fn get_named_prefixes_key() {
+        let mut map = LayoutMap::default();
+        map.entries
+            .insert("Key_a_Normal".to_string(), "া".to_string());
+        map.entries
+            .insert("Key_A_Normal".to_string(), "অ".to_string());
+        assert_eq!(map.get_named("a", KeyMode::Normal), Some("া"));
+        assert_eq!(map.get_named("A", KeyMode::Normal), Some("অ"));
+        assert_eq!(map.get_named("Z", KeyMode::Normal), None);
     }
 }

@@ -16,12 +16,41 @@ data class Key(
     val secondaryCodes: List<Int> = emptyList(),
     val width: Float = 1.0f,
     val contentDescription: String = "",
+    val outputNormal: String? = null,
+    val outputShift: String? = null,
+    val outputAltGr: String? = null,
+    val outputShiftAltGr: String? = null,
 )
 
 /**
  * Defines a keyboard layout: rows of keys with their positions and labels.
+ *
+ * [directOutput] means taps commit the key label (or its output) as text
+ * instead of sending a keycode to the engine. Used by the Latin QWERTY layout.
  */
-data class KeyboardLayout(val name: String, val rows: List<List<Key>>)
+data class KeyboardLayout(
+    val name: String,
+    val rows: List<List<Key>>,
+    val directOutput: Boolean = false,
+)
+
+/**
+ * Resolve the active output for a key from the Shift/AltGr state.
+ *
+ * Precedence: Shift+AltGr → AltGr → Shift → Normal. Missing entries fall
+ * back toward Normal so a layout with only `Key_x_Normal` still types.
+ */
+object KeyOutput {
+    fun resolve(key: Key, shifted: Boolean, altGr: Boolean): String? = when {
+        altGr && shifted -> key.outputShiftAltGr
+            ?: key.outputAltGr
+            ?: key.outputShift
+            ?: key.outputNormal
+        altGr -> key.outputAltGr ?: key.outputNormal
+        shifted -> key.outputShift ?: key.outputNormal
+        else -> key.outputNormal
+    }
+}
 
 /**
  * Default QWERTY layouts with Bangla phonetic keycaps (Avro Phonetic mapping).
@@ -78,6 +107,12 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter"),
             ),
         ),
+    )
+
+    val QWERTY_LATIN = KeyboardLayout(
+        name = "QWERTY Latin",
+        rows = QWERTY_PHONETIC.rows,
+        directOutput = true,
     )
 
     val QWERTY_SYMBOLS = KeyboardLayout(

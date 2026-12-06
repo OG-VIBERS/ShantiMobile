@@ -22,11 +22,11 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T8 | Fixed layout — UniBijoy | Layout menu → UniBijoy | IME subtype `bn_unibijoy`, fixed key grid | Yes |
 | T9 | Unicode output (default) | Settings → Encoding → Unicode | Always UTF-8 output via `commitText` | Yes |
 | T10 | ANSI (legacy Bijoy) output | Settings → Encoding → ANSI | Optional subtype/setting for legacy apps | No (v2) |
-| T11 | Candidate window — dictionary suggestions | Settings → Phonetic → Show candidate window | Candidates view above keyboard | Yes |
-| T12 | Candidate window — horizontal/vertical orientation | Settings → General → Candidate window orientation | Horizontal strip (default), optional vertical | Yes |
-| T13 | Candidate window — English suggestions | Settings → General → Include English | Toggle in settings, mixed Bangla/English strip | Yes |
-| T14 | Candidate window — clickable candidates | Click candidate to commit | Tap candidate chip → commit | Yes |
-| T15 | Autocorrect entries | Settings → Phonetic → Manage AutoCorrect | Settings screen: add/edit/clear entries, live preview | Yes |
+| T11 | Candidate window — dictionary suggestions | Settings → Phonetic → Show candidate window | Suggestion row inside the IME input view, above the keys | Yes |
+| T12 | Candidate window — horizontal/vertical orientation | Settings → Phonetic → Candidate orientation | Horizontal strip (default), optional vertical, scrollable | Yes |
+| T13 | Candidate window — English suggestions | Settings → Phonetic → Include English | Toggle in settings, mixed Bangla/English strip | No (tracked follow-up) |
+| T14 | Candidate window — clickable candidates | Click candidate to commit | Tap candidate chip → commit, resets the raw buffer | Yes |
+| T15 | Autocorrect entries | Settings → Phonetic → Manage AutoCorrect | Settings screen: add/edit/clear entries, live preview | No (tracked follow-up) |
 | T16 | Smart quotation marks | Settings → General → Smart quoting | Toggle, auto-convert straight → typographic quotes | Yes |
 | T17 | Auto vowel form | Settings → Fixed → Auto vowel form | Toggle, applied by fixed-layout engine | Yes |
 | T18 | Auto chandra position | Settings → Fixed → Auto chandra position | Toggle, applied by fixed-layout engine | Yes |
@@ -40,6 +40,13 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T26 | Settings save as you change (no Apply button) | All settings | DataStore/SharedPreferences, write-on-change | Yes |
 | T27 | CLI checks (`--version`, `--check-data`) | `shanti-gui --version` | Settings → About → version + data integrity check | Yes |
 | T28 | Legacy-safe upgrade (migration) | One-time migration from openbangla* paths | First-launch migration from legacy Avro/Ridmik user data if present | Yes (if detected) |
+
+> **Parity note (Android IME UI mapping):** the suggestion row is now part of the
+> IME input view, inline composing uses `setComposingText`, and layout
+> selection/preview/install live in app settings with fixed-only installs.
+> Engine-side option application (smart quotes, autocorrect, English
+> suggestions, advanced fixed-layout transforms) remains the tracked Unit B
+> follow-up.
 
 ### Desktop features explicitly NOT ported (out of scope for Android)
 

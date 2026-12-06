@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- Top candidate row inside the IME input view (above the keys), with inline composing via `setComposingText`; Space/Enter/Backspace commit or delete in Kotlin after the engine result
+- Layout selector, read-only keycap preview (Normal/AltGr + Shift), and fixed-layout install through the system file picker in settings
+- Fixed layouts render their real Normal/Shift/AltGr keycaps; the English subtype uses a built-in Latin QWERTY without overwriting the Bangla layout choice
+- JVM unit tests for key outputs, Android key names, grapheme deletion, subtype mapping, and layout ids
 - Material You theming (`Theme.Material3.Dynamic`) with dynamic color from wallpaper, light/dark/system toggle
 - 8 bundled layouts: Avro Phonetic, Khipro, Avro Easy, Borno, Munir Optima, National (Jatiya), Probhat, UniBijoy
 - Candidate bar with tap-to-commit, horizontal/vertical orientation, English suggestions toggle
@@ -25,6 +29,9 @@
 - Rust workspace: shanti-keysyms, shanti-layout, shanti-paths, shanti-config, shanti-core, shanti-jni
 
 ### Changed
+- JNI key contract now returns `{"code":0..3,"text":"…"}` so commit text reaches Kotlin in the same call; `native_clear_composing` resets composing, candidates, and the phonetic raw buffer
+- Candidate taps and field changes reset engine composing through `Engine::reset_composing`
+- Subtype changes (globe key) finish any live preedit before switching layouts; field changes clear the candidate row
 - themes.xml: migrated from `Theme.MaterialComponents` with hardcoded colors to `Theme.Material3.Dynamic` with Material You color tokens
 - ShantiSettingsActivity.kt: migrated from `AppCompatActivity` to `ComponentActivity`; added SharedPreferences change listeners that sync all settings to the Rust engine via JniBridge on every change
 - KeyboardView.kt: removed `obtainStyledAttributes` for theme colors (now uses Material You color tokens from themes.xml); replaced `sumOf { it.width }` with explicit loops for Float compatibility
@@ -33,6 +40,7 @@
 
 ### Fixed
 - Phonetic transliteration now uses the desktop `okkhor` Avro/Khipro rule engine over a raw Latin word buffer, fixing multi-character mappings (e.g. `ni` → `নি`, `kotha` → `কথা`) and backspace over kars/conjuncts
+- Number and symbol pages now commit their keycaps instead of routing Android keycodes through the phonetic engine
 - Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
 - Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
 

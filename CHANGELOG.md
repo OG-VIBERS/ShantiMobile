@@ -40,6 +40,11 @@
 
 ### Fixed
 - Phonetic transliteration now uses the desktop `okkhor` Avro/Khipro rule engine over a raw Latin word buffer, fixing multi-character mappings (e.g. `ni` → `নি`, `kotha` → `কথা`) and backspace over kars/conjuncts
+- Phonetic keys now send Latin characters (not Android keycodes) to the engine, so `a`/`q`/`z` type as expected
+- Fixed layouts keep Space, Enter, and Delete working instead of treating all unmapped keys as dead
+- `ClearCompose` clears the composing region instead of committing the last preedit character
+- Khipro subtype switches correctly; phonetic rule files are no longer fed to the fixed-layout parser
+- The Rust engine now lives for the process, matching the `LayoutManager` singleton, so layouts and the dictionary survive IME service re-creation
 - Number and symbol pages now commit their keycaps instead of routing Android keycodes through the phonetic engine
 - Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
 - Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)

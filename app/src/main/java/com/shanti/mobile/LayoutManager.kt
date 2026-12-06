@@ -115,6 +115,10 @@ class LayoutManager private constructor(
         layouts.putAll(next)
 
         for (entry in layouts.values) {
+            // Phonetic layouts are transliteration rule files, not fixed key
+            // maps; `load_layout` cannot parse them and the engine recognizes
+            // their names directly in `switch_layout`.
+            if (entry.phonetic) continue
             jniBridge.loadLayout(entry.id, entry.json)
         }
 
@@ -144,6 +148,12 @@ class LayoutManager private constructor(
      */
     fun select(id: String, persist: Boolean): Boolean {
         val resolved = if (id in layouts) id else "avrophonetic"
+        // Never drop the live word: accept the preedit before switching. The
+        // engine clears composing on every switch.
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+        }
         if (!jniBridge.switchLayout(resolved)) return false
         currentLayout = resolved
         if (persist) {

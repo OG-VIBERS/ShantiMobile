@@ -72,4 +72,14 @@ object AndroidKeyNames {
         letters[primaryCode]?.let { return if (shifted) it.uppercase() else it }
         return named[primaryCode]
     }
+
+    /**
+     * The single Latin character for a phonetic key, or null for named and
+     * special keys. The engine takes characters, not Android keycodes, so
+     * `KEYCODE_A` (29) must become `'a'`, never the control character 29.
+     */
+    fun latinCharFor(primaryCode: Int): Char? {
+        val name = nameFor(primaryCode) ?: return null
+        return if (name.length == 1) name[0] else null
+    }
 }

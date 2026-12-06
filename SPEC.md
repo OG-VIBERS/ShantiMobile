@@ -23,7 +23,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T9 | Unicode output (default) | Settings → Encoding → Unicode | Always UTF-8 output via `commitText` | Yes |
 | T10 | ANSI (legacy Bijoy) output | Settings → Encoding → ANSI | Optional subtype/setting for legacy apps | No (v2) |
 | T11 | Candidate window — dictionary suggestions | Settings → Phonetic → Show candidate window | Suggestion row inside the IME input view, above the keys | Yes |
-| T12 | Candidate window — horizontal/vertical orientation | Settings → Phonetic → Candidate orientation | Horizontal strip (default), optional vertical, scrollable | Yes |
+| T12 | Candidate window — horizontal/vertical orientation | Settings → Phonetic → Candidate orientation | Horizontal strip (default) or a scrollable vertical list | Yes |
 | T13 | Candidate window — English suggestions | Settings → Phonetic → Include English | Toggle in settings, mixed Bangla/English strip | No (tracked follow-up) |
 | T14 | Candidate window — clickable candidates | Click candidate to commit | Tap candidate chip → commit, resets the raw buffer | Yes |
 | T15 | Autocorrect entries | Settings → Phonetic → Manage AutoCorrect | Settings screen: add/edit/clear entries, live preview | No (tracked follow-up) |

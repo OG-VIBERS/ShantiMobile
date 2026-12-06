@@ -2,7 +2,6 @@ package com.shanti.mobile
 
 import android.content.Context
 import android.inputmethodservice.InputMethodService
-import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -128,7 +127,7 @@ class ShantiInputMethodService : InputMethodService() {
             jniBridge.clearComposing()
             candidatesView.clear()
         }
-        applySubtypeOrSavedLayout()
+        applySubtypeOrSavedLayout(newSubtype.extraValue)
         updateCandidates()
     }
 
@@ -157,9 +156,12 @@ class ShantiInputMethodService : InputMethodService() {
      * Pick the active layout from the current IME subtype, falling back to the
      * layout saved in settings. The English subtype uses the built-in Latin
      * QWERTY and never overwrites the stored Bangla layout.
+     *
+     * [extraOverride] is passed by the subtype-change callback because the
+     * InputMethodManager may still report the previous subtype mid-callback.
      */
-    private fun applySubtypeOrSavedLayout() {
-        val extra = currentSubtypeExtra()
+    private fun applySubtypeOrSavedLayout(extraOverride: String? = null) {
+        val extra = extraOverride ?: currentSubtypeExtra()
         if (SubtypeMapping.isEnglish(extra)) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -177,12 +179,11 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun currentSubtypeExtra(): String? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                ?.currentInputMethodSubtype
-                ?.extraValue
-        }
-        return cachedSubtypeExtra
+        // InputMethodManager.getCurrentInputMethodSubtype exists since API 11.
+        return getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            ?.currentInputMethodSubtype
+            ?.extraValue
+            ?: cachedSubtypeExtra
     }
 
     private fun onKeyTap(primaryCode: Int, keyCode: Int) {
@@ -199,8 +200,8 @@ class ShantiInputMethodService : InputMethodService() {
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> handleEnter()
             KeyEvent.KEYCODE_SPACE -> handleSpace()
             else -> {
-                val ch = primaryCode.toChar()
-                if (ch.isLetterOrDigit() || ch.isWhitespace() || ch > ' ' && ch <= '~') {
+                val ch = AndroidKeyNames.latinCharFor(primaryCode)
+                if (ch != null) {
                     handleKeyResult(jniBridge.keyDown("char", ch))
                     updateCandidates()
                 }
@@ -227,6 +228,9 @@ class ShantiInputMethodService : InputMethodService() {
                 updateCandidates()
             }
             KeyResult.CLEAR -> {
+                // Do not finish an existing preedit: that would commit the
+                // last composing character. Clear the region first.
+                jniBridge.setComposingText("")
                 jniBridge.finishComposing()
                 updateCandidates()
             }
@@ -328,7 +332,10 @@ class ShantiInputMethodService : InputMethodService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        jniBridge.release()
+        // The engine is process-wide and LayoutManager is a process singleton;
+        // releasing it here would leave the singleton pointing at an empty
+        // engine after the service is recreated. Drop only the connection.
+        jniBridge.setInputConnection(null)
     }
 
     enum class SwipeDirection { Left, Right, Up, Down }

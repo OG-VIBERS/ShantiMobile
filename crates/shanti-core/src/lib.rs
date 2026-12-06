@@ -83,8 +83,12 @@ impl Engine {
     }
 
     /// Switch the active layout by name.
+    ///
+    /// Phonetic layouts are driven by the transliteration engine rather than a
+    /// fixed key map, so their bundled JSON (a rule file) is never loaded with
+    /// `load_layout`. Accept their names directly.
     pub fn switch_layout(&mut self, name: &str) -> Result<(), String> {
-        if self.layouts.contains_key(name) || name == default_layout() {
+        if self.layouts.contains_key(name) || is_phonetic_layout_name(name) {
             self.state.active_layout = name.to_string();
             self.state.composing.clear();
             self.state.candidates.clear();
@@ -252,7 +256,7 @@ impl Engine {
     }
 
     fn is_phonetic_layout(&self) -> bool {
-        matches!(self.state.active_layout.as_str(), "avrophonetic" | "khipro")
+        is_phonetic_layout_name(&self.state.active_layout)
     }
 
     /// Dictionary-backed candidate suggestions (prefix match).
@@ -275,6 +279,12 @@ impl Engine {
 
 fn default_layout() -> &'static str {
     "avrophonetic"
+}
+
+/// Names of layouts backed by the transliteration engine rather than a fixed
+/// key map. Their bundled JSON files are rule data, not `LayoutFile`s.
+fn is_phonetic_layout_name(name: &str) -> bool {
+    matches!(name, "avrophonetic" | "khipro")
 }
 
 /// Phonetic transliteration engine (Avro / Khipro).
@@ -522,5 +532,14 @@ mod tests {
             KeyResult::Commit(text) => assert_eq!(text, "আ"),
             other => panic!("expected Commit, got {:?}", other),
         }
+    }
+
+    #[test]
+    fn switch_layout_accepts_phonetic_names_without_files() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-phonetic-switch"));
+        assert!(eng.switch_layout("khipro").is_ok());
+        assert_eq!(eng.state().active_layout, "khipro");
+        assert!(eng.switch_layout("avrophonetic").is_ok());
+        assert!(eng.switch_layout("Missing").is_err());
     }
 }

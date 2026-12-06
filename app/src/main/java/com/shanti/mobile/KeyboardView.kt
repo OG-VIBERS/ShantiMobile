@@ -51,16 +51,6 @@ class KeyboardView @JvmOverloads constructor(
     private var numberPad = false
     private var previewMode = false
 
-    private val specialCodes = setOf(
-        KeyEvent.KEYCODE_SHIFT_LEFT,
-        KeyEvent.KEYCODE_SHIFT_RIGHT,
-        KeyEvent.KEYCODE_ALT_RIGHT,
-        KeyEvent.KEYCODE_DEL,
-        KeyEvent.KEYCODE_SPACE,
-        KeyEvent.KEYCODE_ENTER,
-        KeyEvent.KEYCODE_NUMPAD_ENTER,
-    )
-
     /** Currently pressed key (for visual feedback), or null. */
     private var pressedKey: Key? = null
 
@@ -316,13 +306,10 @@ class KeyboardView @JvmOverloads constructor(
             }
             else -> {
                 if (previewMode) return
-                val output = activeOutput(key)
-                when {
-                    output != null -> listener?.onText(output)
-                    layout.directOutput && key.primaryCode !in specialCodes ->
-                        listener?.onText(activeText(key))
-                    layout.fixedLayout -> Unit // no mapped output: key does nothing
-                    else -> listener?.onKey(key.primaryCode, key.primaryCode)
+                when (KeyDispatch.actionFor(key, layout, activeOutput(key) != null)) {
+                    KeyAction.TEXT -> listener?.onText(activeText(key))
+                    KeyAction.KEY -> listener?.onKey(key.primaryCode, key.primaryCode)
+                    KeyAction.NONE -> Unit
                 }
             }
         }

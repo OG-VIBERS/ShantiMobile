@@ -24,4 +24,14 @@ class AndroidKeyNamesTest {
         assertNull(AndroidKeyNames.nameFor(KeyEvent.KEYCODE_SPACE))
         assertNull(AndroidKeyNames.nameFor(KeyEvent.KEYCODE_DEL))
     }
+
+    @Test
+    fun phoneticCharsUseLatinLetters() {
+        assertEquals('a', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_A))
+        assertEquals('q', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_Q))
+        assertEquals('z', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_Z))
+        assertEquals('1', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_1))
+        assertNull(AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_SPACE))
+        assertNull(AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_SEMICOLON))
+    }
 }

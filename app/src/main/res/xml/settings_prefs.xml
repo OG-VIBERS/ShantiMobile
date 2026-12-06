@@ -2,6 +2,23 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <PreferenceCategory android:title="@string/pref_title_layout">
+        <ListPreference
+            android:key="layout"
+            android:title="@string/pref_title_layout"
+            android:summary="@string/pref_summary_layout" />
+
+        <Preference
+            android:key="preview_layout"
+            android:title="@string/pref_title_preview_layout"
+            android:summary="@string/pref_summary_preview_layout" />
+
+        <Preference
+            android:key="install_layout"
+            android:title="@string/pref_title_install_layout"
+            android:summary="@string/pref_summary_install_layout" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/pref_title_theme">
         <ListPreference
             android:key="theme"

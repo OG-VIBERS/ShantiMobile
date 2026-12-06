@@ -88,4 +88,21 @@
     <string name="about_version">Version</string>
     <string name="about_data_attribution">Layout and dictionary data from OpenBangla Keyboard and OmicronLab Avro Keyboard.</string>
     <string name="about_check_data">Check data integrity</string>
+
+    <!-- Layout settings -->
+    <string name="pref_title_layout">Layout</string>
+    <string name="pref_summary_layout">Choose the active keyboard layout</string>
+    <string name="pref_title_preview_layout">Preview layout</string>
+    <string name="pref_summary_preview_layout">Show the keycaps for the selected layout</string>
+    <string name="pref_title_install_layout">Install a layout</string>
+    <string name="pref_summary_install_layout">Add a fixed layout from a JSON file</string>
+    <string name="layout_install_success">Layout installed</string>
+    <string name="layout_install_invalid">That file is not a valid fixed layout</string>
+    <string name="layout_install_phonetic">Only fixed layouts can be installed</string>
+
+    <!-- Layout preview dialog -->
+    <string name="layout_preview_normal">Normal</string>
+    <string name="layout_preview_altgr">AltGr</string>
+    <string name="layout_preview_shift_off">Shift: off</string>
+    <string name="layout_preview_shift_on">Shift: on</string>
 </resources>

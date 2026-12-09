@@ -104,8 +104,9 @@ object DefaultLayouts {
             ),
             listOf(
                 key(KeyEvent.KEYCODE_ALT_RIGHT, "123", 1.5f, "Symbols"),
-                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f, "Space"),
-                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter"),
+                key(KeyEvent.KEYCODE_SPACE, "space", 5.0f, "Space"),
+                key(KeyEvent.KEYCODE_LANGUAGE_SWITCH, "Lang", 1.5f, "Switch language"),
+                key(KeyEvent.KEYCODE_ENTER, "⏎", 2.0f, "Enter"),
             ),
         ),
     )

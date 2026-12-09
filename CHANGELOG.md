@@ -4,6 +4,7 @@
 
 ### Added
 - Top candidate row inside the IME input view (above the keys), with inline composing via `setComposingText`; Space/Enter/Backspace commit or delete in Kotlin after the engine result
+- Globe key in the bottom row cycles the enabled subtypes (`supportsSwitchingToNextInputMethod`)
 - Layout selector, read-only keycap preview (Normal/AltGr + Shift), and fixed-layout install through the system file picker in settings
 - Fixed layouts render their real Normal/Shift/AltGr keycaps; the English subtype uses a built-in Latin QWERTY without overwriting the Bangla layout choice
 - JVM unit tests for key outputs, Android key names, grapheme deletion, subtype mapping, and layout ids
@@ -46,6 +47,9 @@
 - Khipro subtype switches correctly; phonetic rule files are no longer fed to the fixed-layout parser
 - The Rust engine now lives for the process, matching the `LayoutManager` singleton, so layouts and the dictionary survive IME service re-creation
 - Number and symbol pages now commit their keycaps instead of routing Android keycodes through the phonetic engine
+- Input view now measures to the key grid instead of filling the screen, so the focused app resizes and the composer stays visible
+- Bottom navigation-bar inset is reserved, keeping the last key row above the gesture bar
+- Pressed-key colors no longer leak into the remaining keys
 - Gradle APK build: resolved Kotlin compilation errors in KeyboardView.kt, ShantiInputMethodService.kt, CandidatesView.kt
 - Release APK build now succeeds for all ABIs (arm64-v8a, armeabi-v7a, x86_64)
 

@@ -2,9 +2,11 @@ package com.shanti.mobile
 
 import android.content.Context
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodSubtype
@@ -47,6 +49,18 @@ class ShantiInputMethodService : InputMethodService() {
     override fun onCreateInputView(): View {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            // The IME window is edge-to-edge (it draws behind the gesture
+            // navigation bar), so reserve the bottom inset here.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetBottom
+                }
+                view.setPadding(0, 0, 0, bottom)
+                insets
+            }
         }
 
         candidatesView = CandidatesView(this, null).apply {
@@ -63,8 +77,7 @@ class ShantiInputMethodService : InputMethodService() {
         keyboardView = KeyboardView(this, null).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
             )
             setOnKeyboardActionListener(object : KeyboardView.OnKeyboardActionListener {
                 override fun onPress(primaryCode: Int) {}
@@ -199,6 +212,7 @@ class ShantiInputMethodService : InputMethodService() {
             KeyEvent.KEYCODE_DEL -> handleBackspace()
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> handleEnter()
             KeyEvent.KEYCODE_SPACE -> handleSpace()
+            KeyEvent.KEYCODE_LANGUAGE_SWITCH -> switchSubtype()
             else -> {
                 val ch = AndroidKeyNames.latinCharFor(primaryCode)
                 if (ch != null) {
@@ -207,6 +221,19 @@ class ShantiInputMethodService : InputMethodService() {
                 }
             }
         }
+    }
+
+    /**
+     * Globe key: accept any live preedit before leaving the subtype, then
+     * cycle this IME's enabled subtypes.
+     */
+    private fun switchSubtype() {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+        }
+        switchToNextInputMethod(true)
     }
 
     /**

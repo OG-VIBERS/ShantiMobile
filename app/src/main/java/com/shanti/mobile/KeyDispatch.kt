@@ -31,6 +31,7 @@ object KeyDispatch {
         KeyEvent.KEYCODE_SPACE,
         KeyEvent.KEYCODE_ENTER,
         KeyEvent.KEYCODE_NUMPAD_ENTER,
+        KeyEvent.KEYCODE_LANGUAGE_SWITCH,
     )
 
     fun actionFor(key: Key, layout: KeyboardLayout, hasOutput: Boolean): KeyAction = when {

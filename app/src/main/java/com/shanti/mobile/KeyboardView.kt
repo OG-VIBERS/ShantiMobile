@@ -31,7 +31,11 @@ class KeyboardView @JvmOverloads constructor(
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private var surfaceColor = 0
+    private var onSurfaceColor = 0
+    private var primaryColor = 0
+    private val onPrimaryColor = 0xFFFFFFFF.toInt()
 
     private var layout: KeyboardLayout = DefaultLayouts.QWERTY_PHONETIC
     private var baseLayout: KeyboardLayout = DefaultLayouts.QWERTY_PHONETIC
@@ -66,7 +70,6 @@ class KeyboardView @JvmOverloads constructor(
         keyPaint.style = Paint.Style.FILL
         labelPaint.style = Paint.Style.FILL
         labelPaint.textAlign = Paint.Align.CENTER
-        pressedPaint.style = Paint.Style.FILL
 
         loadThemeColors()
     }
@@ -78,9 +81,11 @@ class KeyboardView @JvmOverloads constructor(
             com.google.android.material.R.attr.colorPrimary,
         )
         context.theme.obtainStyledAttributes(attrs).use { ta ->
-            keyPaint.color = ta.getColor(0, 0xFFFFFBFE.toInt())      // colorSurface
-            labelPaint.color = ta.getColor(1, 0xFF1C1B1F.toInt())   // colorOnSurface
-            pressedPaint.color = ta.getColor(2, 0xFF6750A4.toInt()) // colorPrimary
+            surfaceColor = ta.getColor(0, 0xFFFFFBFE.toInt())      // colorSurface
+            onSurfaceColor = ta.getColor(1, 0xFF1C1B1F.toInt())   // colorOnSurface
+            primaryColor = ta.getColor(2, 0xFF6750A4.toInt())     // colorPrimary
+            keyPaint.color = surfaceColor
+            labelPaint.color = onSurfaceColor
         }
     }
 
@@ -145,7 +150,6 @@ class KeyboardView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val widthSize = View.MeasureSpec.getSize(widthMeasureSpec)
-        val heightSize = View.MeasureSpec.getSize(heightMeasureSpec)
 
         val availableWidth = widthSize.toFloat() - paddingLeft - paddingRight
 
@@ -163,13 +167,16 @@ class KeyboardView @JvmOverloads constructor(
         keySizePx = (availableWidth - totalGaps) / maxWidthMultiplier
         rowHeightPx = keySizePx * 1.05f
 
-        // Cap height at 50% of screen (Material You guideline)
-        val maxHeight = heightSize * 0.5f
-        val totalHeight = rowHeightPx * layout.rows.size + gapPx * (layout.rows.size - 1)
-        if (totalHeight > maxHeight) {
-            val scaledRowHeight = (maxHeight - gapPx * (layout.rows.size - 1)) / layout.rows.size
-            keySizePx = scaledRowHeight / 1.05f
-            rowHeightPx = scaledRowHeight
+        // The input view is wrap_content: measure to the key grid. Cap at 50%
+        // of the *display* (not the current window, which is derived from this
+        // measurement and would shrink the keys on every re-measure).
+        val maxHeight = context.resources.displayMetrics.heightPixels * 0.5f
+        var contentHeight =
+            rowHeightPx * layout.rows.size + gapPx * (layout.rows.size - 1)
+        if (contentHeight > maxHeight) {
+            rowHeightPx = (maxHeight - gapPx * (layout.rows.size - 1)) / layout.rows.size
+            keySizePx = rowHeightPx / 1.05f
+            contentHeight = maxHeight
         }
 
         // Center horizontally
@@ -182,10 +189,12 @@ class KeyboardView @JvmOverloads constructor(
         }
         offsetXPx = paddingLeft + (availableWidth - maxRowWidth) / 2
 
-        // Center vertically
-        offsetYPx = paddingTop + (heightSize - totalHeight) / 2.0f
+        offsetYPx = paddingTop.toFloat()
 
-        setMeasuredDimension(widthSize, heightSize)
+        setMeasuredDimension(
+            widthSize,
+            (contentHeight + paddingTop + paddingBottom).toInt(),
+        )
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -212,8 +221,10 @@ class KeyboardView @JvmOverloads constructor(
     ) {
         val isPressed = pressedKey?.primaryCode == key.primaryCode
 
-        // Key background: primary when pressed, surface otherwise.
-        keyPaint.color = if (isPressed) pressedPaint.color else keyPaint.color
+        // Key background: primary when pressed, surface otherwise. Never
+        // mutate the shared paints: the previous color would leak into the
+        // remaining keys and stay after release.
+        keyPaint.color = if (isPressed) primaryColor else surfaceColor
         val rect = RectF(x, y, x + width, y + height)
         canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, keyPaint)
 
@@ -225,7 +236,7 @@ class KeyboardView @JvmOverloads constructor(
         labelPaint.getTextBounds(label, 0, label.length, textBounds)
         val textX = x + width / 2f
         val textY = y + height / 2f + textBounds.height() / 2f
-        labelPaint.color = if (isPressed) 0xFFFFFFFF.toInt() else labelPaint.color
+        labelPaint.color = if (isPressed) onPrimaryColor else onSurfaceColor
         canvas.drawText(label, textX, textY, labelPaint)
     }
 

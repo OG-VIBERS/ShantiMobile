@@ -25,6 +25,7 @@ class LayoutManager private constructor(
         val displayName: String,
         val phonetic: Boolean,
         val json: String,
+        val language: String = "",
     )
 
     private val assetManager: AssetManager = context.assets
@@ -40,6 +41,8 @@ class LayoutManager private constructor(
         "National_Jatiya",
         "Probhat",
         "UniBijoy",
+        "kyo",
+        "Arabic_Standard",
     )
 
     /** All known layout ids: bundled first, then installed. */
@@ -59,6 +62,30 @@ class LayoutManager private constructor(
                 instance ?: LayoutManager(context, JniBridge.init(context)).also { instance = it }
             }
         }
+
+        private val SHIFTED_KEY_NAMES = mapOf(
+            KeyEvent.KEYCODE_1 to "Exclaim",
+            KeyEvent.KEYCODE_2 to "At",
+            KeyEvent.KEYCODE_3 to "Hash",
+            KeyEvent.KEYCODE_4 to "Dollar",
+            KeyEvent.KEYCODE_5 to "Percent",
+            KeyEvent.KEYCODE_6 to "Circum",
+            KeyEvent.KEYCODE_7 to "Ampersand",
+            KeyEvent.KEYCODE_8 to "Asterisk",
+            KeyEvent.KEYCODE_9 to "ParenLeft",
+            KeyEvent.KEYCODE_0 to "ParenRight",
+            KeyEvent.KEYCODE_GRAVE to "Tilde",
+            KeyEvent.KEYCODE_MINUS to "UnderScore",
+            KeyEvent.KEYCODE_EQUALS to "Plus",
+            KeyEvent.KEYCODE_LEFT_BRACKET to "BraceLeft",
+            KeyEvent.KEYCODE_RIGHT_BRACKET to "BraceRight",
+            KeyEvent.KEYCODE_BACKSLASH to "Bar",
+            KeyEvent.KEYCODE_SEMICOLON to "Colon",
+            KeyEvent.KEYCODE_APOSTROPHE to "Quote",
+            KeyEvent.KEYCODE_COMMA to "Less",
+            KeyEvent.KEYCODE_PERIOD to "Greater",
+            KeyEvent.KEYCODE_SLASH to "Question",
+        )
 
         private val SPECIAL_CODES = setOf(
             KeyEvent.KEYCODE_SHIFT_LEFT,
@@ -92,6 +119,13 @@ class LayoutManager private constructor(
         }.getOrNull()
         if (dictJson != null) {
             jniBridge.setDictionary(DictionaryWords.parse(dictJson))
+        }
+
+        val arabicDictJson = runCatching {
+            assetManager.open("arabic_dictionary.json").bufferedReader().use { it.readText() }
+        }.getOrNull()
+        if (arabicDictJson != null) {
+            jniBridge.setArabicDictionary(DictionaryWords.parse(arabicDictJson))
         }
     }
 
@@ -137,13 +171,18 @@ class LayoutManager private constructor(
         }
         val info = obj.optJSONObject("info")
         val metadata = info?.optJSONObject("layout")
-        val displayName = metadata?.optString("name")?.takeIf { it.isNotBlank() } ?: id
+        val displayName = metadata?.optString("name")?.takeIf { it.isNotBlank() }
+            ?: obj.optString("name").takeIf { it.isNotBlank() }
+            ?: id
         val kind = info?.optString("type").orEmpty()
             .ifEmpty { obj.optString("type") }
             .lowercase()
+        val language = obj.optString("language")
+            .ifEmpty { info?.optString("language").orEmpty() }
+            .lowercase()
         val phonetic = kind == "transliteration" || kind == "phonetic" ||
-            id == "avrophonetic" || id == "khipro"
-        return Entry(id, displayName, phonetic, json)
+            id == "avrophonetic" || id == "khipro" || id == "kyo"
+        return Entry(id, displayName, phonetic, json, language)
     }
 
     /**
@@ -158,7 +197,12 @@ class LayoutManager private constructor(
             jniBridge.finishComposing()
             jniBridge.clearComposing()
         }
-        if (!jniBridge.switchLayout(resolved)) return false
+        val engineId = if (layouts[resolved]?.let { it.phonetic && it.language == "ar" } == true) {
+            "kyo"
+        } else {
+            resolved
+        }
+        if (!jniBridge.switchLayout(engineId)) return false
         currentLayout = resolved
         if (persist) {
             PreferenceManager.getDefaultSharedPreferences(context)
@@ -174,7 +218,11 @@ class LayoutManager private constructor(
         if (id == "en_qwerty") return DefaultLayouts.QWERTY_LATIN
         val entry = layouts[id] ?: return DefaultLayouts.phoneticAvro()
         if (entry.phonetic) {
-            return if (id == "khipro") DefaultLayouts.phoneticKhipro() else DefaultLayouts.phoneticAvro()
+            return when {
+                id == "kyo" || entry.language == "ar" -> DefaultLayouts.phoneticKyo()
+                id == "khipro" -> DefaultLayouts.phoneticKhipro()
+                else -> DefaultLayouts.phoneticAvro()
+            }
         }
         return buildFixedLayout(entry)
     }
@@ -191,7 +239,9 @@ class LayoutManager private constructor(
                     if (name == null) {
                         key.copy(subLabel = null, shiftSubLabel = null)
                     } else {
-                        val upper = AndroidKeyNames.nameFor(key.primaryCode, shifted = true) ?: name
+                        val upper = SHIFTED_KEY_NAMES[key.primaryCode]
+                            ?: AndroidKeyNames.nameFor(key.primaryCode, shifted = true)
+                            ?: name
                         val normal = jniBridge.layoutOutput(entry.id, name, false)
                         val shift = jniBridge.layoutOutput(entry.id, upper, false).ifEmpty { normal }
                         val alt = jniBridge.layoutOutput(entry.id, name, true).ifEmpty { normal }
@@ -215,8 +265,12 @@ class LayoutManager private constructor(
     /** Display name for a layout id. */
     fun displayName(id: String): String = layouts[id]?.displayName ?: id
 
+    /** Language tag for a layout id (e.g. `"ar"` or `""`). */
+    fun languageOf(id: String): String = layouts[id]?.language.orEmpty()
+
     /** Check whether a layout is phonetic/transliteration. */
-    fun isPhonetic(id: String): Boolean = layouts[id]?.phonetic ?: (id == "avrophonetic" || id == "khipro")
+    fun isPhonetic(id: String): Boolean = layouts[id]?.phonetic
+        ?: (id == "avrophonetic" || id == "khipro" || id == "kyo")
 
     /** Raw JSON for a bundled layout, or an empty string when absent. */
     private fun loadLayoutJson(layoutName: String): String {

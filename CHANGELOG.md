@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- `EnabledLayouts` and Manage Layouts dialog in Settings (Bangla, English, Arabic; defaults to Avro Phonetic, Probhat, and English QWERTY with min-1-enabled guardrail); Spacebar swipe cycling filters to enabled layouts only
+- Arabic Phonetic (`kyo`) 5-row keyboard layout (`DefaultLayouts.phoneticKyo()`) with normal/Shift Arabic sub-legends, `Arabic_Standard` fixed layout wiring, `arabic_dictionary.json` loading via `JniBridge.setArabicDictionary`, and custom Arabic/Kyo `.json` support in Settings layout installer (`T25`)
+- `LayoutCredits` attribution registry for all 10 bundled layouts, dictionaries, and `kalpurush.ttf`; active layout credits footer in `LayoutPreviewDialog` (`T24`); scrollable About, Credits, Licenses, and Offline Privacy dialog in `ShantiSettingsActivity`
+- `EnabledLayoutsTest` and `LayoutCreditsTest` unit tests, plus `phoneticKyo()` coverage in `KeyboardLayoutTest`
 - 8-way pressure-sensitive cursor joystick (`JoystickNav` / `JoystickConfig` with diagonal toggle, pressure sensitivity, deadzone, and speed curve settings)
 - `HardwareKeyboardController` for physical keyboards (`Ctrl+Space`/`Meta+Space` layout switching, `Shift+Space`/`Shift+Enter` newline, `Ctrl+Alt+L` soft keyboard toggle, candidate navigation, numpad Bangla digits, fixed/phonetic dispatch, and auto-hiding touch keys unless toggled or enabled in settings)
 - `Shift+Space` and `Shift+Enter` newline insertion across touch and physical keyboards
@@ -48,6 +52,7 @@
 - Rust workspace: shanti-keysyms, shanti-layout, shanti-paths, shanti-config, shanti-core, shanti-jni
 
 ### Changed
+- Unified suggestion bar settings: renamed "Show candidate window" / "Candidate orientation" to "Show suggestion bar" / "Suggestion layout" (keeping `show_candidate_window` / `candidate_orientation` keys) and removed redundant `show_preview_window` / `enter_closes_preview_window` toggles from `settings_prefs.xml`
 - Migrated the Android FFI bridge from manual `shanti-jni` (`native*` exports + JSON marshaling) to Mozilla UniFFI (`crates/shanti-uniffi` + JNA 5.14.0), generating typed Kotlin bindings (`com.shanti.mobile.uniffi.ShantiEngine`, including `setArabicDictionary`) and packaging a single `libshanti_uniffi.so` per ABI
 - JNI key contract now returns `{"code":0..3,"text":"…"}` so commit text reaches Kotlin in the same call; `native_clear_composing` resets composing, candidates, and the phonetic raw buffer
 - Candidate taps and field changes reset engine composing through `Engine::reset_composing`

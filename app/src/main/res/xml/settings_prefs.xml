@@ -3,6 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/pref_title_layout">
+        <Preference
+            android:key="manage_layouts"
+            android:title="@string/pref_title_manage_layouts"
+            android:summary="@string/pref_summary_manage_layouts" />
+
         <ListPreference
             android:key="layout"
             android:title="@string/pref_title_layout"
@@ -134,8 +139,8 @@
     <PreferenceCategory android:title="Phonetic">
         <SwitchPreference
             android:key="show_candidate_window"
-            android:title="Show candidate window"
-            android:summary="Enables the suggestion window for phonetic layouts"
+            android:title="@string/pref_title_show_suggestion_bar"
+            android:summary="@string/pref_summary_show_suggestion_bar"
             android:defaultValue="true" />
 
         <ListPreference
@@ -159,12 +164,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Fixed Layout">
-        <SwitchPreference
-            android:key="show_preview_window"
-            android:title="Show preview window"
-            android:summary="Shows preview-window suggestions for fixed layouts"
-            android:defaultValue="false" />
-
         <SwitchPreference
             android:key="auto_vowel_form"
             android:title="@string/pref_title_auto_vowel_form"
@@ -210,12 +209,6 @@
             android:title="@string/pref_title_smart_quoting"
             android:summary="@string/pref_summary_smart_quoting"
             android:defaultValue="false" />
-
-        <SwitchPreference
-            android:key="enter_closes_preview_window"
-            android:title="Enter key closes preview window"
-            android:summary="Closes the preview-window suggestion list when you press Enter"
-            android:defaultValue="true" />
 
         <ListPreference
             android:key="encoding"

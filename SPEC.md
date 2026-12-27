@@ -22,10 +22,10 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T8 | Fixed layout — UniBijoy | Layout menu → UniBijoy | IME subtype `bn_unibijoy`, fixed key grid | Yes |
 | T9 | Unicode output (default) | Settings → Encoding → Unicode | Always UTF-8 output via `commitText` | Yes |
 | T10 | ANSI (legacy Bijoy) output | Settings → Encoding → ANSI | Optional subtype/setting for legacy apps | No (v2) |
-| T11 | Candidate window — dictionary suggestions | Settings → Phonetic → Show candidate window | Suggestion row inside the IME input view, above the keys | Yes |
-| T12 | Candidate window — horizontal/vertical orientation | Settings → Phonetic → Candidate orientation | Horizontal strip (default) or a scrollable vertical list | Yes |
-| T13 | Candidate window — English suggestions | Settings → Phonetic → Include English | Toggle in settings, mixed Bangla/English strip | No (tracked follow-up) |
-| T14 | Candidate window — clickable candidates | Click candidate to commit | Tap candidate chip → commit, resets the raw buffer | Yes |
+| T11 | Suggestion bar — dictionary suggestions | Settings → Phonetic → Show suggestion bar | Suggestion bar inside the IME input view, above the keys | Yes |
+| T12 | Suggestion bar — horizontal/vertical layout | Settings → Phonetic → Suggestion layout | Horizontal strip (default) or a scrollable vertical list | Yes |
+| T13 | Suggestion bar — English suggestions | Settings → Phonetic → Include English | Toggle in settings, mixed Bangla/English strip | No (tracked follow-up) |
+| T14 | Suggestion bar — clickable suggestions | Click candidate to commit | Tap suggestion chip → commit, resets the raw buffer | Yes |
 | T15 | Autocorrect entries | Settings → Phonetic → Manage AutoCorrect | Settings screen: add/edit/clear entries, live preview | No (tracked follow-up) |
 | T16 | Smart quotation marks | Settings → General → Smart quoting | Toggle, auto-convert straight → typographic quotes | Yes |
 | T17 | Auto vowel form | Settings → Fixed → Auto vowel form | Toggle, applied by fixed-layout engine | Yes |
@@ -34,7 +34,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T20 | Traditional kar joining | Settings → Fixed → Traditional kar joining | Toggle, applied by fixed-layout engine | Yes |
 | T21 | Modern or old kar order | Settings → Fixed → Kar order | Toggle, applied by fixed-layout engine | Yes |
 | T22 | Number pad support | Settings → Fixed → Number pad | Numeric row/panel toggle | Yes |
-| T23 | Preview-window suggestions | Settings → General → Enter key closes preview window + Fixed → Show preview window | Toggle, context-aware suggestions | Yes |
+| T23 | Preview-window suggestions | Desktop preview-window toggles | Unified into the Suggestion bar (`Show suggestion bar` / `Suggestion layout`); redundant desktop toggles removed | Yes |
 | T24 | Layout viewer (painted keycaps) | Top bar → View layout → Normal/AltGr | Settings → Layout preview screen (Normal + Shift/AltGr) | Yes |
 | T25 | Install layout — import .avrolayout / .json | Settings → Install a layout | Asset picker → import to internal files dir | Yes |
 | T26 | Settings save as you change (no Apply button) | All settings | DataStore/SharedPreferences, write-on-change | Yes |
@@ -91,7 +91,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 
 - **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (**Arabic Phonetic (Kyo)**) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
 - **IME subtypes & Spacebar swipe cycling:** Register IME subtypes `ar_kyo` and `ar_standard`. Spacebar swipe layout cycling (`M10`) and hardware `Ctrl+Space` layout switching include `ar_kyo` and/or `ar_standard` only when their respective Settings toggles are enabled.
-- **Arabic dictionary & RTL candidates:** Bundle `assets/arabic_dictionary.json` to power right-to-left (RTL) candidate suggestions in the candidate bar for both `ar_kyo` and `ar_standard` (controlled by the **Arabic dictionary suggestions** toggle).
+- **Arabic dictionary & RTL suggestions:** Bundle `assets/arabic_dictionary.json` to power right-to-left (RTL) suggestions in the suggestion bar for both `ar_kyo` and `ar_standard` (controlled by the **Arabic dictionary suggestions** toggle).
 - **Keycap & sub-legend rules:** **Arabic Phonetic (Kyo)** renders QWERTY keys with Arabic phonetic sub-legends (`Normal` and `Shift` layers); Arabic Standard renders authentic Arabic 101 keycaps (`ض`–`ظ`, Arabic-Indic digits `١`–`٠`, and `Shift` diacritics/hamzas) with **no English sub-labels**.
 - **Custom Kyo / Arabic layout install (`T25` extension):** Extend the `.json` layout installer in Settings to allow importing or updating custom **Arabic Phonetic (Kyo)** or Arabic fixed `.json` layouts into internal storage (`filesDir/shanti-keyboard/layouts/`).
 
@@ -124,7 +124,7 @@ When a physical keyboard is active and the on-screen keys toggle is `false`, hid
 | Scope | Hardware key handling & parity behavior |
 |-------|-----------------------------------------|
 | Phonetic (`T1` Avro, `T2` Khipro) | Intercept hardware `onKeyDown`/`onKeyUp`, feed `Shift`/`CapsLock`-aware Latin characters into `shanti-core` `okkhor`, render inline preedit via `setComposingText` + numbered candidates (`1`–`9`), support Latin-level `Backspace`, `Space`/`Enter` commit, and `Esc` cancel |
-| Fixed layouts (`T3`–`T8`, `T25` custom `.json`) | Map hardware `keyCode` + `Shift` + Right Alt (`AltGr`, `META_ALT_RIGHT_ON`) via `AndroidKeyNames` → `layoutOutput`; apply all fixed-layout transforms (`T17` auto vowel form, `T18` auto chandra position, `T19` old reph, `T20` traditional kar joining, `T21` modern/old kar order, `T23` preview-window suggestions) |
+| Fixed layouts (`T3`–`T8`, `T25` custom `.json`) | Map hardware `keyCode` + `Shift` + Right Alt (`AltGr`, `META_ALT_RIGHT_ON`) via `AndroidKeyNames` → `layoutOutput`; apply all fixed-layout transforms (`T17` auto vowel form, `T18` auto chandra position, `T19` old reph, `T20` traditional kar joining, `T21` modern/old kar order, `T23` suggestion bar) |
 | Number pad (`T22`) | Hardware `KEYCODE_NUMPAD_0`–`KEYCODE_NUMPAD_9` output Bangla digits (`০`–`৯`) when enabled on Bangla layouts, and ASCII digits (`0`–`9`) on English |
 | Text processing & encoding (`T9`, `T10`, `T13`, `T15`, `T16`) | Smart quoting (`T16`), AutoCorrect (`T15`), English suggestions (`T13`), and Unicode/ANSI encoding (`T9`/`T10`) apply identically to hardware keystrokes |
 | On-demand Layout Viewer (`T24`) | Hotkey (`Ctrl+Alt+L`) or the docked bar Layout Preview icon toggles a read-only painted keycap overlay with `Normal`, `Shift`, and `AltGr` layers for reference while typing |
@@ -153,7 +153,7 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Dynamic color:** Enable `enableDynamicColor()` in the app theme so key colors derive from the user's wallpaper.
 - **Light/dark:** Follow system theme (`isLightTheme` from `MaterialTheme`), with an explicit toggle (system / light / dark) in settings.
 - **Primary/secondary/tertiary:** Derived from dynamic color or user-selected theme; keys use `surface`/`surfaceContainer` for background, `onSurface` for labels.
-- **Candidate bar:** `surfaceContainerHighest` container, candidates on `onSurface` chips with `primary` tint for the selected suggestion.
+- **Suggestion bar:** `surfaceContainerHighest` container, suggestions on `onSurface` chips with `primary` tint for the selected suggestion.
 - **No Adwaita-specific patterns:** no header bars, no stacked sidebars, no GTK symbolic icons; all icons are Material Symbols.
 
 ### 3.2 Touch targets & layout
@@ -161,7 +161,7 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Minimum touch target:** 48×48dp for every key and candidate chip (Material Design accessibility requirement).
 - **Key gaps:** `horizontalGap`/`verticalGap` add dead zones between keys that still count toward touch area; visual key size can be smaller than touch area.
 - **Keyboard height:** Occupies ≤ 50% of screen in non-fullscreen mode; fullscreen allowed in landscape per `onEvaluateFullscreenMode()`.
-- **Candidate bar:** Fixed-height surface at the top of the keyboard (no separate control topbar above it); horizontally scrolling candidate chips, leading dismiss (X), trailing inline Clipboard/Mic icons (Phase 2) and expand chevron.
+- **Suggestion bar:** Fixed-height surface at the top of the keyboard (no separate control topbar above it); horizontally scrolling suggestion chips, leading dismiss (X), trailing inline Clipboard/Mic icons (Phase 2) and expand chevron.
 - **Physical keyboard mode:** Hides the 5-row virtual key grid (unless overridden) and docks a compact `40dp` Material You bar (`surfaceContainerHigh`) with layout pill, numbered candidates, and inline utility icons (see [Section 2.5](#25-physical--hardware-keyboard-mode-desktop-parity-on-android)).
 - **Laptop QWERTY layout (5 rows):**
   - Row 1: `` ` ~ ``, `1 !`–`0 )`, `- _`, `= +`, and top-right Backspace.
@@ -178,8 +178,8 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 | Component | Material You realization |
 |-----------|-------------------------|
 | Key | `Material` button/key shape, 48×48dp min touch, ripple on press, state layer for pressed/selected |
-| Candidate chip | Filled/tonal chip, `primary` container for selected, text `onPrimaryContainer` |
-| Candidate bar | `surfaceContainerHighest`, leading dismiss button, trailing expand chevron |
+| Suggestion chip | Filled/tonal chip, `primary` container for selected, text `onPrimaryContainer` |
+| Suggestion bar | `surfaceContainerHighest`, leading dismiss button, trailing expand chevron |
 | Hardware docked bar | `40dp` `surfaceContainerHigh` strip with layout pill, numbered candidates (`1`–`9`, `primaryContainer`), and inline icons (see Section 2.5) |
 | Settings | Material 3 `Preference` screens, `ListPreference`, `SwitchPreference`, `SliderPreference` |
 | Layout preview | Grid of painted keycaps with Normal and Shift/AltGr tabs |
@@ -191,7 +191,7 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Ripple:** Material touch ripple on every key and candidate.
 - **Press feedback:** Haptic (M1) + visual press state, no delay.
 - **Layout switch:** Cross-fade between key grids; globe key animates rotation.
-- **Candidate appearance:** Slide-up from candidates bar when composing; dismiss on commit/space.
+- **Suggestion appearance:** Slide-up in the suggestion bar when composing; dismiss on commit/space.
 - **No desktop windowing:** Android IME is a single window (input view + candidates view); no floating top bar, no separate settings window inside the IME.
 
 ### 3.5 Accessibility
@@ -231,7 +231,7 @@ ShantiMobile/
 │   │   │   ├── ShantiInputMethodService.kt   # InputMethodService subclass
 │   │   │   ├── ShantiSettingsActivity.kt     # settings (ACTION_MAIN)
 │   │   │   ├── KeyboardView.kt               # custom key grid View (48dp targets)
-│   │   │   ├── CandidatesView.kt             # candidate bar above keyboard
+│   │   │   ├── CandidatesView.kt             # suggestion bar above keyboard
 │   │   │   ├── JniBridge.kt                  # JNI calls to Rust engine
 │   │   │   └── LayoutManager.kt              # layout switching, asset loading
 │   │   └── jniLibs/<abi>/              # cargo-ndk output: libshanti_core.so etc.

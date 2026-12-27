@@ -64,6 +64,23 @@ class KeyboardLayoutTest {
     }
 
     @Test
+    fun phoneticKyoHasFiveRowsAndArabicSubLabels() {
+        val kyo = DefaultLayouts.phoneticKyo()
+        assertEquals(5, kyo.rows.size)
+        assertFalse(kyo.directOutput)
+        assertFalse(kyo.fixedLayout)
+
+        val aKey = kyo.rows[2].first { it.primaryCode == KeyEvent.KEYCODE_A }
+        val sKey = kyo.rows[2].first { it.primaryCode == KeyEvent.KEYCODE_S }
+        val qKey = kyo.rows[1].first { it.primaryCode == KeyEvent.KEYCODE_Q }
+        assertEquals("ا", aKey.subLabel)
+        assertEquals("ع", aKey.shiftSubLabel)
+        assertEquals("س", sKey.subLabel)
+        assertEquals("ص", sKey.shiftSubLabel)
+        assertEquals("ق", qKey.subLabel)
+    }
+
+    @Test
     fun latinLayoutHasNoPhoneticSubLabels() {
         val latin = DefaultLayouts.QWERTY_LATIN
         val aKey = latin.rows[2].first { it.primaryCode == KeyEvent.KEYCODE_A }

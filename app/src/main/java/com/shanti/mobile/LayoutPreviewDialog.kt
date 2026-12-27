@@ -2,11 +2,14 @@ package com.shanti.mobile
 
 import android.app.Dialog
 import android.os.Bundle
+import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.TextView
 import android.widget.ToggleButton
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
@@ -78,11 +81,25 @@ class LayoutPreviewDialog : DialogFragment() {
             }
         }
 
+        val padH = (16 * density).roundToInt()
+        val padV = (8 * density).roundToInt()
+        val creditsFooter = TextView(context).apply {
+            text = LayoutCredits.formatPreviewFooter(layoutId, manager.displayName(layoutId))
+            textSize = 12f
+            setPadding(padH, padV, padH, padV)
+            Linkify.addLinks(this, Linkify.WEB_URLS)
+            movementMethod = LinkMovementMethod.getInstance()
+        }
+
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(keyboard)
             addView(modeGroup)
             addView(shiftButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(creditsFooter, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ))

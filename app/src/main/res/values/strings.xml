@@ -37,7 +37,9 @@
     <string name="pref_title_haptic_feedback">Haptic feedback</string>
     <string name="pref_title_one_handed_mode">One-handed mode</string>
     <string name="pref_title_gesture_typing">Gesture typing</string>
-    <string name="pref_title_candidate_orientation">Candidate orientation</string>
+    <string name="pref_title_candidate_orientation">Suggestion layout</string>
+    <string name="pref_title_show_suggestion_bar">Show suggestion bar</string>
+    <string name="pref_summary_show_suggestion_bar">Enables the suggestion bar above the keyboard</string>
     <string name="pref_title_smart_quoting">Smart quoting</string>
     <string name="pref_title_include_english">Include English suggestions</string>
     <string name="pref_title_encoding">Encoding</string>
@@ -90,15 +92,18 @@
     <string name="about_check_data">Check data integrity</string>
 
     <!-- Layout settings -->
+    <string name="pref_title_manage_layouts">Manage layouts</string>
+    <string name="pref_summary_manage_layouts">Enable or disable Bangla, English, and Arabic layouts</string>
+    <string name="manage_layouts_min_one">At least 1 layout must stay enabled</string>
     <string name="pref_title_layout">Layout</string>
     <string name="pref_summary_layout">Choose the active keyboard layout</string>
     <string name="pref_title_preview_layout">Preview layout</string>
     <string name="pref_summary_preview_layout">Show the keycaps for the selected layout</string>
     <string name="pref_title_install_layout">Install a layout</string>
-    <string name="pref_summary_install_layout">Add a fixed layout from a JSON file</string>
+    <string name="pref_summary_install_layout">Add a fixed or Arabic/Kyo layout from a JSON file</string>
     <string name="layout_install_success">Layout installed</string>
-    <string name="layout_install_invalid">That file is not a valid fixed layout</string>
-    <string name="layout_install_phonetic">Only fixed layouts can be installed</string>
+    <string name="layout_install_invalid">That file is not a valid layout JSON</string>
+    <string name="layout_install_phonetic">Only fixed or Arabic/Kyo layouts can be installed</string>
 
     <!-- Layout preview dialog -->
     <string name="layout_preview_normal">Normal</string>

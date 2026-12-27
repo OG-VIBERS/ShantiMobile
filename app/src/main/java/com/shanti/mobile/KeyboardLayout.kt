@@ -121,6 +121,24 @@ object DefaultLayouts {
         "n" to "ণ", "m" to "ম",
     )
 
+    private val KYO_SUBS_NORMAL = mapOf(
+        "q" to "ق", "w" to "و", "e" to "ي", "r" to "ر", "t" to "ت",
+        "y" to "ي", "u" to "و", "i" to "ي", "o" to "و", "p" to "ب",
+        "a" to "ا", "s" to "س", "d" to "د", "f" to "ف", "g" to "غ",
+        "h" to "ه", "j" to "ج", "k" to "ك", "l" to "ل",
+        "z" to "ز", "x" to "خ", "c" to "ك", "v" to "ف", "b" to "ب",
+        "n" to "ن", "m" to "م",
+    )
+
+    private val KYO_SUBS_SHIFT = mapOf(
+        "q" to "ق", "w" to "و", "e" to "ة", "r" to "ر", "t" to "ط",
+        "y" to "ى", "u" to "ؤ", "i" to "إ", "o" to "أ", "p" to "ب",
+        "a" to "ع", "s" to "ص", "d" to "ض", "f" to "ف", "g" to "غ",
+        "h" to "ح", "j" to "ج", "k" to "ك", "l" to "ل",
+        "z" to "ظ", "x" to "خ", "c" to "ك", "v" to "ف", "b" to "ب",
+        "n" to "ن", "m" to "م",
+    )
+
     private fun key(
         code: Int,
         label: String,
@@ -239,6 +257,11 @@ object DefaultLayouts {
     fun phoneticKhipro(): KeyboardLayout = KeyboardLayout(
         name = "Khipro",
         rows = buildLaptopRows("Khipro", KHIPRO_SUBS_NORMAL, KHIPRO_SUBS_SHIFT),
+    )
+
+    fun phoneticKyo(): KeyboardLayout = KeyboardLayout(
+        name = "Kyo (Arabic)",
+        rows = buildLaptopRows("Kyo (Arabic)", KYO_SUBS_NORMAL, KYO_SUBS_SHIFT),
     )
 
     val QWERTY_PHONETIC: KeyboardLayout = phoneticAvro()

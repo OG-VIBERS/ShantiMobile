@@ -782,7 +782,9 @@ class ShantiInputMethodService : InputMethodService() {
             if (::candidatesView.isInitialized) candidatesView.clear()
         }
         resetModifiers()
-        val ids = layoutManager.layoutIds + "en_qwerty"
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val enabled = EnabledLayouts.load(prefs)
+        val ids = EnabledLayouts.filterCycleList(layoutManager.layoutIds + "en_qwerty", enabled)
         if (ids.size <= 1) return
         val currentId = if (isEnglishActive) {
             "en_qwerty"

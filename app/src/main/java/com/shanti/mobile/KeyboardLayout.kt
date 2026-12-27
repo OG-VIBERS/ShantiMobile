@@ -75,10 +75,10 @@ object KeyOutput {
 }
 
 /**
- * Default 5-row laptop QWERTY layouts for ShantiMobile.
+ * Default 5-row laptop QWERTY layouts for ShantiMobile (15.50u staggered grid).
  *
- * Row 1: `` ` ~ ``, `1 !`..`0 )`, `- _`, `= +`, Backspace
- * Row 2: `Tab`, `q`..`p`, `[ {`, `] }`, `\ |`
+ * Row 1: `1 !`..`0 )`, `- _`, `= +`, Backspace
+ * Row 2: `` ` ~ ``, `q`..`p`, `[ {`, `] }`, `\ |`
  * Row 3: `Caps`, `a`..`l`, `; :`, `' "`, Enter
  * Row 4: `Shift`, `z`..`m`, `, <`, `. >`, `/ ?`, `Shift`
  * Row 5: `Ctrl`, `Emoji`, `Space` (swipe switches layout), `AltGr`, Inverted-T
@@ -167,32 +167,32 @@ object DefaultLayouts {
         fun letter(code: Int, ch: String): Key = key(
             code = code,
             label = ch,
+            width = 1.15f,
             contentDescription = ch,
             subLabel = subsNormal?.get(ch),
             shiftSubLabel = subsShift?.get(ch),
         )
 
         return listOf(
-            // Row 1: ` 1 2 3 4 5 6 7 8 9 0 - = Backspace
+            // Row 1 (15.50): 1..= (12 x 1.16) + Backspace (1.58)
             listOf(
-                key(KeyEvent.KEYCODE_GRAVE, "`", shiftLabel = "~", contentDescription = "Grave"),
-                key(KeyEvent.KEYCODE_1, "1", shiftLabel = "!"),
-                key(KeyEvent.KEYCODE_2, "2", shiftLabel = "@"),
-                key(KeyEvent.KEYCODE_3, "3", shiftLabel = "#"),
-                key(KeyEvent.KEYCODE_4, "4", shiftLabel = "$"),
-                key(KeyEvent.KEYCODE_5, "5", shiftLabel = "%"),
-                key(KeyEvent.KEYCODE_6, "6", shiftLabel = "^"),
-                key(KeyEvent.KEYCODE_7, "7", shiftLabel = "&"),
-                key(KeyEvent.KEYCODE_8, "8", shiftLabel = "*"),
-                key(KeyEvent.KEYCODE_9, "9", shiftLabel = "("),
-                key(KeyEvent.KEYCODE_0, "0", shiftLabel = ")"),
-                key(KeyEvent.KEYCODE_MINUS, "-", shiftLabel = "_", contentDescription = "Minus"),
-                key(KeyEvent.KEYCODE_EQUALS, "=", shiftLabel = "+", contentDescription = "Equals"),
-                key(KeyEvent.KEYCODE_DEL, "⌫", 1.65f, "Delete", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_1, "1", 1.16f, shiftLabel = "!"),
+                key(KeyEvent.KEYCODE_2, "2", 1.16f, shiftLabel = "@"),
+                key(KeyEvent.KEYCODE_3, "3", 1.16f, shiftLabel = "#"),
+                key(KeyEvent.KEYCODE_4, "4", 1.16f, shiftLabel = "$"),
+                key(KeyEvent.KEYCODE_5, "5", 1.16f, shiftLabel = "%"),
+                key(KeyEvent.KEYCODE_6, "6", 1.16f, shiftLabel = "^"),
+                key(KeyEvent.KEYCODE_7, "7", 1.16f, shiftLabel = "&"),
+                key(KeyEvent.KEYCODE_8, "8", 1.16f, shiftLabel = "*"),
+                key(KeyEvent.KEYCODE_9, "9", 1.16f, shiftLabel = "("),
+                key(KeyEvent.KEYCODE_0, "0", 1.16f, shiftLabel = ")"),
+                key(KeyEvent.KEYCODE_MINUS, "-", 1.16f, shiftLabel = "_", contentDescription = "Minus"),
+                key(KeyEvent.KEYCODE_EQUALS, "=", 1.16f, shiftLabel = "+", contentDescription = "Equals"),
+                key(KeyEvent.KEYCODE_DEL, "⌫", 1.58f, "Delete", role = KeyRole.ACTION),
             ),
-            // Row 2: Tab + Q..P + [ ] \
+            // Row 2 (15.50): ` (0.58) + Q..] (12 x 1.15) + \ (1.12)
             listOf(
-                key(KeyEvent.KEYCODE_TAB, "Tab", 0.95f, "Tab", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_GRAVE, "`", 0.58f, shiftLabel = "~", contentDescription = "Grave"),
                 letter(KeyEvent.KEYCODE_Q, "q"),
                 letter(KeyEvent.KEYCODE_W, "w"),
                 letter(KeyEvent.KEYCODE_E, "e"),
@@ -203,13 +203,13 @@ object DefaultLayouts {
                 letter(KeyEvent.KEYCODE_I, "i"),
                 letter(KeyEvent.KEYCODE_O, "o"),
                 letter(KeyEvent.KEYCODE_P, "p"),
-                key(KeyEvent.KEYCODE_LEFT_BRACKET, "[", shiftLabel = "{", contentDescription = "Left bracket"),
-                key(KeyEvent.KEYCODE_RIGHT_BRACKET, "]", shiftLabel = "}", contentDescription = "Right bracket"),
-                key(KeyEvent.KEYCODE_BACKSLASH, "\\", shiftLabel = "|", contentDescription = "Backslash"),
+                key(KeyEvent.KEYCODE_LEFT_BRACKET, "[", 1.15f, shiftLabel = "{", contentDescription = "Left bracket"),
+                key(KeyEvent.KEYCODE_RIGHT_BRACKET, "]", 1.15f, shiftLabel = "}", contentDescription = "Right bracket"),
+                key(KeyEvent.KEYCODE_BACKSLASH, "\\", 1.12f, shiftLabel = "|", contentDescription = "Backslash"),
             ),
-            // Row 3: Caps Lock + A..L + ; ' + Enter
+            // Row 3 (15.50): Caps Lock (1.00) + A..' (11 x 1.15) + Enter (1.85)
             listOf(
-                key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps", 1.25f, "Caps Lock", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps", 1.00f, "Caps Lock", role = KeyRole.ACTION),
                 letter(KeyEvent.KEYCODE_A, "a"),
                 letter(KeyEvent.KEYCODE_S, "s"),
                 letter(KeyEvent.KEYCODE_D, "d"),
@@ -219,11 +219,11 @@ object DefaultLayouts {
                 letter(KeyEvent.KEYCODE_J, "j"),
                 letter(KeyEvent.KEYCODE_K, "k"),
                 letter(KeyEvent.KEYCODE_L, "l"),
-                key(KeyEvent.KEYCODE_SEMICOLON, ";", shiftLabel = ":", contentDescription = "Semicolon"),
-                key(KeyEvent.KEYCODE_APOSTROPHE, "'", shiftLabel = "\"", contentDescription = "Apostrophe"),
+                key(KeyEvent.KEYCODE_SEMICOLON, ";", 1.15f, shiftLabel = ":", contentDescription = "Semicolon"),
+                key(KeyEvent.KEYCODE_APOSTROPHE, "'", 1.15f, shiftLabel = "\"", contentDescription = "Apostrophe"),
                 key(KeyEvent.KEYCODE_ENTER, "⏎", 1.85f, "Enter", role = KeyRole.PRIMARY),
             ),
-            // Row 4: Left Shift + Z..M + , . / + Right Shift
+            // Row 4 (15.50): Left Shift (1.35) + Z../ (10 x 1.15) + Right Shift (2.65)
             listOf(
                 key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.35f, "Shift", role = KeyRole.ACTION),
                 letter(KeyEvent.KEYCODE_Z, "z"),
@@ -233,10 +233,10 @@ object DefaultLayouts {
                 letter(KeyEvent.KEYCODE_B, "b"),
                 letter(KeyEvent.KEYCODE_N, "n"),
                 letter(KeyEvent.KEYCODE_M, "m"),
-                key(KeyEvent.KEYCODE_COMMA, ",", shiftLabel = "<", contentDescription = "Comma"),
-                key(KeyEvent.KEYCODE_PERIOD, ".", shiftLabel = ">", contentDescription = "Period"),
-                key(KeyEvent.KEYCODE_SLASH, "/", shiftLabel = "?", contentDescription = "Slash"),
-                key(KeyEvent.KEYCODE_SHIFT_RIGHT, "⇧", 1.9f, "Shift", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_COMMA, ",", 1.15f, shiftLabel = "<", contentDescription = "Comma"),
+                key(KeyEvent.KEYCODE_PERIOD, ".", 1.15f, shiftLabel = ">", contentDescription = "Period"),
+                key(KeyEvent.KEYCODE_SLASH, "/", 1.15f, shiftLabel = "?", contentDescription = "Slash"),
+                key(KeyEvent.KEYCODE_SHIFT_RIGHT, "⇧", 2.65f, "Shift", role = KeyRole.ACTION),
             ),
             // Row 5: Ctrl + Emoji + Space + AltGr + Inverted-T
             listOf(

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.media.AudioManager
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -32,6 +33,7 @@ class KeyboardView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -70,6 +72,14 @@ class KeyboardView @JvmOverloads constructor(
     /** Currently pressed key (for visual feedback), or null. */
     private var pressedKey: Key? = null
 
+    /** Key sound and hold-to-repeat configuration. */
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private var keySoundEnabled = true
+    private var keyRepeatEnabled = true
+    private var keyRepeatDelayMs = 400L
+    private var keyRepeatIntervalMs = 75L
+    private var keyRepeatFired = false
+
     /** Spacebar swipe tracking. */
     private var spaceDownX = 0f
     private var spaceTracking = false
@@ -77,10 +87,12 @@ class KeyboardView @JvmOverloads constructor(
     /** Inverted-T joystick tracking. */
     private var navTracking = false
     private var navMoved = false
+    private var navHoldRepeated = false
     private var navDownX = 0f
     private var navDownY = 0f
     private var navRect = RectF()
     private var navActiveDir: NavDirection? = null
+    private var navDownZone: NavDirection? = null
     private var navRepeatDelayMs = JoystickNav.DELAY_SLOW_MS
     private var navPressure = 0.5f
     private var joystickConfig = JoystickConfig()
@@ -89,9 +101,44 @@ class KeyboardView @JvmOverloads constructor(
     private val joystickMaxRadiusPx = 22f * density
     private val spaceSwipeThresholdPx = 24f * density
 
+    private val keyRepeatRunnable = object : Runnable {
+        override fun run() {
+            val key = pressedKey ?: return
+            if (previewMode || !keyRepeatEnabled) return
+            when (key.primaryCode) {
+                KeyEvent.KEYCODE_DEL -> {
+                    keyRepeatFired = true
+                    playKeySound(KeyEvent.KEYCODE_DEL)
+                    listener?.onKey(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_DEL)
+                    postDelayed(this, keyRepeatIntervalMs)
+                }
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    keyRepeatFired = true
+                    playKeySound(KeyEvent.KEYCODE_ENTER)
+                    listener?.onEnterRepeat()
+                    postDelayed(this, keyRepeatIntervalMs)
+                }
+            }
+        }
+    }
+
+    private val navHoldRunnable = object : Runnable {
+        override fun run() {
+            if (!navTracking || navMoved || previewMode || !keyRepeatEnabled) return
+            val dir = navDownZone ?: return
+            navHoldRepeated = true
+            navActiveDir = dir
+            playKeySound(KeyEvent.KEYCODE_DPAD_LEFT)
+            listener?.onNavigate(dir)
+            invalidate()
+            postDelayed(this, keyRepeatIntervalMs)
+        }
+    }
+
     private val navRepeatRunnable = object : Runnable {
         override fun run() {
             val dir = navActiveDir ?: return
+            playKeySound(KeyEvent.KEYCODE_DPAD_LEFT)
             listener?.onNavigate(dir)
             postDelayed(this, navRepeatDelayMs)
         }
@@ -103,6 +150,9 @@ class KeyboardView @JvmOverloads constructor(
 
     init {
         keyPaint.style = Paint.Style.FILL
+        shadowPaint.style = Paint.Style.FILL
+        shadowPaint.setShadowLayer(2.5f * density, 0f, 1.2f * density, 0x24000000)
+        setLayerType(LAYER_TYPE_SOFTWARE, null)
         labelPaint.style = Paint.Style.FILL
         labelPaint.textAlign = Paint.Align.CENTER
         subPaint.style = Paint.Style.FILL
@@ -199,6 +249,41 @@ class KeyboardView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setKeySoundEnabled(enabled: Boolean) {
+        keySoundEnabled = enabled
+    }
+
+    fun setKeyRepeatConfig(enabled: Boolean, delayMs: Long, intervalMs: Long) {
+        keyRepeatEnabled = enabled
+        keyRepeatDelayMs = delayMs.coerceAtLeast(100L)
+        keyRepeatIntervalMs = intervalMs.coerceAtLeast(20L)
+        if (!enabled) {
+            stopKeyRepeat()
+            removeCallbacks(navHoldRunnable)
+        }
+    }
+
+    private fun playKeySound(primaryCode: Int) {
+        if (!keySoundEnabled || previewMode) return
+        val effect = when (primaryCode) {
+            KeyEvent.KEYCODE_DEL -> AudioManager.FX_KEYPRESS_DELETE
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> AudioManager.FX_KEYPRESS_RETURN
+            KeyEvent.KEYCODE_SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+            else -> AudioManager.FX_KEYPRESS_STANDARD
+        }
+        audioManager?.playSoundEffect(effect)
+    }
+
+    private fun isRepeatableKey(primaryCode: Int): Boolean =
+        primaryCode == KeyEvent.KEYCODE_DEL ||
+            primaryCode == KeyEvent.KEYCODE_ENTER ||
+            primaryCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+
+    private fun stopKeyRepeat() {
+        removeCallbacks(keyRepeatRunnable)
+        keyRepeatFired = false
+    }
+
     @Suppress("UNUSED_PARAMETER")
     fun setInputType(inputClass: Int, inputVariation: Int) {
         numberPad = inputClass == EditorInfo.TYPE_CLASS_NUMBER
@@ -260,7 +345,7 @@ class KeyboardView @JvmOverloads constructor(
 
         val unitWidth = (availableWidth - maxRowGaps) / maxWidthMultiplier
         keySizePx = unitWidth
-        rowHeightPx = max(34f * density, minOf(41f * density, unitWidth * 1.28f))
+        rowHeightPx = max(36f * density, minOf(44f * density, unitWidth * 1.38f))
 
         val maxHeight = context.resources.displayMetrics.heightPixels * 0.5f
         var contentHeight = rowHeightPx * layout.rows.size + vGapPx * (layout.rows.size - 1)
@@ -318,19 +403,22 @@ class KeyboardView @JvmOverloads constructor(
         val isPressed = pressedKey?.primaryCode == key.primaryCode
         val modActive = isModifierActive(key)
         val usePrimary = isPressed || modActive || key.role == KeyRole.PRIMARY
+        val pressShiftY = if (isPressed) 1.5f * density else 0f
+        val keyY = y + pressShiftY
 
-        keyPaint.color = when {
+        val fillPaint = if (isPressed) keyPaint else shadowPaint
+        fillPaint.color = when {
             usePrimary -> primaryColor
             key.role == KeyRole.ACTION -> actionColor
             else -> surfaceColor
         }
-        keyRect.set(x, y, x + width, y + height)
-        canvas.drawRoundRect(keyRect, cornerRadiusPx, cornerRadiusPx, keyPaint)
+        keyRect.set(x, keyY, x + width, keyY + height)
+        canvas.drawRoundRect(keyRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
         // Caps Lock LED indicator dot
         if (key.primaryCode == KeyEvent.KEYCODE_CAPS_LOCK) {
             hudPaint.color = if (capsLock) onPrimaryColor else outlineColor
-            canvas.drawCircle(x + 5f * density, y + 5f * density, 2.2f * density, hudPaint)
+            canvas.drawCircle(x + 5f * density, keyY + 5f * density, 2.2f * density, hudPaint)
         }
 
         val textColor = if (usePrimary) onPrimaryColor else onSurfaceColor
@@ -342,7 +430,7 @@ class KeyboardView @JvmOverloads constructor(
             subPaint.color = if (isPhonetic) primaryColor else onSurfaceColor
             subPaint.alpha = if (isPhonetic) 215 else 150
             subPaint.textSize = if (isPhonetic) 8.5f * density else 8f * density
-            canvas.drawText(subText, x + width - 3f * density, y + 9.5f * density, subPaint)
+            canvas.drawText(subText, x + width - 3f * density, keyY + 9.5f * density, subPaint)
             subPaint.alpha = 255
         }
 
@@ -355,11 +443,16 @@ class KeyboardView @JvmOverloads constructor(
             label.length > 2 -> 10f * density
             else -> 13f * density
         }
+        val maxLabelW = (width - 4f * density).coerceAtLeast(1f)
+        val measuredW = labelPaint.measureText(displayLabel)
+        if (measuredW > maxLabelW) {
+            labelPaint.textSize *= maxLabelW / measuredW
+        }
         labelPaint.getTextBounds(displayLabel, 0, displayLabel.length, textBounds)
         val nudgeY = if (legend != null && legend.second && !usePrimary) 3f * density else 0f
         val nudgeX = if (legend != null && legend.second && !usePrimary) -2f * density else 0f
         val textX = x + width / 2f + nudgeX
-        val textY = y + height / 2f + textBounds.height() / 2f + nudgeY
+        val textY = keyY + height / 2f + textBounds.height() / 2f + nudgeY
         canvas.drawText(displayLabel, textX, textY, labelPaint)
     }
 
@@ -374,8 +467,9 @@ class KeyboardView @JvmOverloads constructor(
         val colW = (width - innerGap * 2f) / 3f
         val halfH = (height - innerGap) / 2f
         val smallRadius = 4.5f * density
+        val highlightDir = navActiveDir ?: if (navTracking && !navMoved) navDownZone else null
 
-        fun isArrowActive(dir: NavDirection): Boolean = when (navActiveDir) {
+        fun isArrowActive(dir: NavDirection): Boolean = when (highlightDir) {
             null -> false
             dir -> true
             NavDirection.UP_LEFT -> dir == NavDirection.UP || dir == NavDirection.LEFT
@@ -387,14 +481,16 @@ class KeyboardView @JvmOverloads constructor(
 
         fun drawArrowBox(bx: Float, by: Float, bw: Float, bh: Float, glyph: String, dir: NavDirection, textSizeDp: Float) {
             val active = isArrowActive(dir)
-            keyPaint.color = if (active) primaryColor else actionColor
-            keyRect.set(bx, by, bx + bw, by + bh)
-            canvas.drawRoundRect(keyRect, smallRadius, smallRadius, keyPaint)
+            val shiftY = if (active) 1.5f * density else 0f
+            val fillPaint = if (active) keyPaint else shadowPaint
+            fillPaint.color = if (active) primaryColor else actionColor
+            keyRect.set(bx, by + shiftY, bx + bw, by + shiftY + bh)
+            canvas.drawRoundRect(keyRect, smallRadius, smallRadius, fillPaint)
 
             labelPaint.color = if (active) onPrimaryColor else onSurfaceColor
             labelPaint.textSize = textSizeDp * density
             labelPaint.getTextBounds(glyph, 0, glyph.length, textBounds)
-            canvas.drawText(glyph, bx + bw / 2f, by + bh / 2f + textBounds.height() / 2f, labelPaint)
+            canvas.drawText(glyph, bx + bw / 2f, by + shiftY + bh / 2f + textBounds.height() / 2f, labelPaint)
         }
 
         // Left
@@ -435,17 +531,30 @@ class KeyboardView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                stopKeyRepeat()
                 val key = findKeyAt(event.x, event.y)
                 if (key != null) {
                     if (key.role == KeyRole.INVERTED_T_CLUSTER && !previewMode) {
                         navTracking = true
                         navMoved = false
+                        navHoldRepeated = false
                         navDownX = event.x
                         navDownY = event.y
                         navActiveDir = null
+                        navDownZone = if (navRect.width() > 0f && navRect.height() > 0f) {
+                            val relX = (event.x - navRect.left) / navRect.width()
+                            val relY = (event.y - navRect.top) / navRect.height()
+                            JoystickNav.tapZone(relX, relY)
+                        } else {
+                            null
+                        }
                         navPressure = event.pressure
                         joystickPuckX = 0f
                         joystickPuckY = 0f
+                        if (keyRepeatEnabled && navDownZone != null) {
+                            postDelayed(navHoldRunnable, keyRepeatDelayMs)
+                        }
+                        invalidate()
                         return true
                     }
                     if (key.primaryCode == KeyEvent.KEYCODE_SPACE && !previewMode) {
@@ -453,6 +562,11 @@ class KeyboardView @JvmOverloads constructor(
                         spaceDownX = event.x
                     }
                     pressedKey = key
+                    keyRepeatFired = false
+                    playKeySound(key.primaryCode)
+                    if (keyRepeatEnabled && !previewMode && isRepeatableKey(key.primaryCode)) {
+                        postDelayed(keyRepeatRunnable, keyRepeatDelayMs)
+                    }
                     invalidate()
                     listener?.onPress(key.primaryCode)
                 }
@@ -465,6 +579,7 @@ class KeyboardView @JvmOverloads constructor(
                     navPressure = event.pressure
                     val sample = JoystickNav.evaluateDrag(dx, dy, density, navPressure, joystickConfig)
                     if (sample != null) {
+                        removeCallbacks(navHoldRunnable)
                         navMoved = true
                         val (px, py) = JoystickNav.clampedPuckOffset(dx, dy, joystickMaxRadiusPx)
                         joystickPuckX = px
@@ -485,11 +600,17 @@ class KeyboardView @JvmOverloads constructor(
                 val key = findKeyAt(event.x, event.y)
                 if (pressedKey != null && key?.primaryCode != pressedKey?.primaryCode) {
                     if (!spaceTracking) {
+                        stopKeyRepeat()
                         pressedKey = null
                         invalidate()
                     }
                 } else if (pressedKey == null && key != null && !spaceTracking) {
                     pressedKey = key
+                    keyRepeatFired = false
+                    playKeySound(key.primaryCode)
+                    if (keyRepeatEnabled && !previewMode && isRepeatableKey(key.primaryCode)) {
+                        postDelayed(keyRepeatRunnable, keyRepeatDelayMs)
+                    }
                     invalidate()
                     listener?.onPress(key.primaryCode)
                 }
@@ -497,18 +618,23 @@ class KeyboardView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP -> {
                 if (navTracking) {
+                    removeCallbacks(navHoldRunnable)
                     removeCallbacks(navRepeatRunnable)
                     val dx = event.x - navDownX
                     val dy = event.y - navDownY
                     val dist = hypot(dx.toDouble(), dy.toDouble()).toFloat()
                     val wasMoved = navMoved
+                    val wasHoldRepeated = navHoldRepeated
                     navTracking = false
                     navMoved = false
+                    navHoldRepeated = false
                     navActiveDir = null
+                    navDownZone = null
                     navPressure = 0.5f
                     joystickPuckX = 0f
                     joystickPuckY = 0f
-                    if (!wasMoved) {
+                    if (!wasMoved && !wasHoldRepeated) {
+                        playKeySound(KeyEvent.KEYCODE_DPAD_LEFT)
                         if (dist >= 14f * density) {
                             val dir = if (abs(dx) >= abs(dy)) {
                                 if (dx < 0f) NavDirection.LEFT else NavDirection.RIGHT
@@ -537,21 +663,29 @@ class KeyboardView @JvmOverloads constructor(
                     }
                     return true
                 }
+                val wasRepeatFired = keyRepeatFired
+                stopKeyRepeat()
                 val key = pressedKey
                 pressedKey = null
                 invalidate()
-                if (key != null && findKeyAt(event.x, event.y) == key) {
+                if (!wasRepeatFired && key != null && findKeyAt(event.x, event.y) == key) {
                     onKeyTap(key)
                 }
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                stopKeyRepeat()
                 if (navTracking) {
+                    removeCallbacks(navHoldRunnable)
                     removeCallbacks(navRepeatRunnable)
                     navTracking = false
                     navMoved = false
+                    navHoldRepeated = false
                     navActiveDir = null
+                    navDownZone = null
                     navPressure = 0.5f
+                    joystickPuckX = 0f
+                    joystickPuckY = 0f
                 }
                 spaceTracking = false
                 pressedKey = null
@@ -563,6 +697,8 @@ class KeyboardView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        stopKeyRepeat()
+        removeCallbacks(navHoldRunnable)
         removeCallbacks(navRepeatRunnable)
         super.onDetachedFromWindow()
     }
@@ -621,6 +757,7 @@ class KeyboardView @JvmOverloads constructor(
         fun onPress(primaryCode: Int)
         fun onRelease(primaryCode: Int)
         fun onKey(primaryCode: Int, keyCode: Int)
+        fun onEnterRepeat() {}
         fun onText(text: CharSequence)
         fun onSpaceSwipe(delta: Int) {}
         fun onNavigate(direction: NavDirection) {}

@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- 15.50u PC-staggered 5-row keyboard layout (`1`–`=` + `⌫` on Row 1, `` ` ~ `` at `0.58f` + `q`–`]` + `\` on Row 2, `Caps` `1.00f` + `a`–`'` + `Enter` `1.85f` on Row 3, Left/Right `Shift` `1.35f`/`2.65f` on Row 4, and `1.15f` letter keys)
+- Soft blurred key drop shadows (`ShadowLayer` under resting keys) with `1.5dp` physical press depression in `KeyboardView`
+- Key press sound (`key_sound` preference via `AudioManager.playSoundEffect`) and hold-to-repeat (`key_repeat_enabled`, `key_repeat_delay`, `key_repeat_interval`) for Backspace, Enter (`onEnterRepeat`), and Inverted-T arrows with smooth handoff to the 8-way pressure joystick
 - Pure-Rust `shanti-core` modules for `dictionary` (grouped/flat dictionary JSON parsing and deduplication), `grapheme` (UAX #29 extended grapheme cluster code-point counting via `unicode-segmentation`), `joystick` (8-way cursor joystick geometry, speed curves, and pressure scaling), and `clipboard` (deduped, pin-preserving, capped `ClipboardHistory`)
 - UniFFI exports in `shanti-uniffi` for the ported modules (`parse_dictionary_json`, `last_cluster_code_points`, `evaluate_joystick_drag`, `joystick_tap_zone`, `clamped_puck_offset`, `ShantiClipboard`) plus `ShantiEngine.load_dictionary_json` and `ShantiEngine.load_arabic_dictionary_json`
 - `EnabledLayouts` and Manage Layouts dialog in Settings (Bangla, English, Arabic; defaults to Avro Phonetic, Probhat, and English QWERTY with min-1-enabled guardrail); Spacebar swipe cycling filters to enabled layouts only

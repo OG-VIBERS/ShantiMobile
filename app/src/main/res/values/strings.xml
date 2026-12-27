@@ -35,6 +35,7 @@
     <string name="pref_title_theme">Theme</string>
     <string name="pref_title_key_height">Key height</string>
     <string name="pref_title_haptic_feedback">Haptic feedback</string>
+    <string name="pref_title_key_sound">Key press sound</string>
     <string name="pref_title_one_handed_mode">One-handed mode</string>
     <string name="pref_title_gesture_typing">Gesture typing</string>
     <string name="pref_title_candidate_orientation">Suggestion layout</string>
@@ -54,6 +55,7 @@
     <string name="pref_summary_theme">Dynamic color from wallpaper</string>
     <string name="pref_summary_key_height">Adjustable key size</string>
     <string name="pref_summary_haptic_feedback">Vibration on keypress</string>
+    <string name="pref_summary_key_sound">Play click sound on keypress</string>
     <string name="pref_summary_one_handed_mode">Left / right / none</string>
     <string name="pref_summary_gesture_typing">Slide across keys to type</string>
     <string name="pref_summary_candidate_orientation">Horizontal / vertical</string>
@@ -121,6 +123,15 @@
     <string name="pref_summary_joystick_deadzone">Minimum drag distance before cursor movement begins</string>
     <string name="pref_title_joystick_speed">Cursor speed curve</string>
     <string name="pref_summary_joystick_speed">Overall repeat speed profile for joystick navigation</string>
+
+    <!-- Key Repeat settings -->
+    <string name="pref_cat_key_repeat">Key Repeat</string>
+    <string name="pref_title_key_repeat_enabled">Hold-to-repeat</string>
+    <string name="pref_summary_key_repeat_enabled">Repeat Backspace, Enter, and Arrow keys while held</string>
+    <string name="pref_title_key_repeat_delay">Hold delay</string>
+    <string name="pref_summary_key_repeat_delay">Delay before key repeat starts</string>
+    <string name="pref_title_key_repeat_interval">Repeat interval</string>
+    <string name="pref_summary_key_repeat_interval">Interval between repeated key actions</string>
 
     <!-- Voice Typing (Whisper) settings -->
     <string name="pref_cat_voice">Voice Typing (Whisper)</string>

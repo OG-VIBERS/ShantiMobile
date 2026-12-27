@@ -41,6 +41,12 @@
             android:summary="@string/pref_summary_haptic_feedback"
             android:defaultValue="false" />
 
+        <SwitchPreference
+            android:key="key_sound"
+            android:title="@string/pref_title_key_sound"
+            android:summary="@string/pref_summary_key_sound"
+            android:defaultValue="true" />
+
         <ListPreference
             android:key="one_handed_mode"
             android:title="@string/pref_title_one_handed_mode"
@@ -94,6 +100,30 @@
             android:entries="@array/joystick_speed_entries"
             android:entryValues="@array/joystick_speed_values"
             android:defaultValue="balanced" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/pref_cat_key_repeat">
+        <SwitchPreference
+            android:key="key_repeat_enabled"
+            android:title="@string/pref_title_key_repeat_enabled"
+            android:summary="@string/pref_summary_key_repeat_enabled"
+            android:defaultValue="true" />
+
+        <ListPreference
+            android:key="key_repeat_delay"
+            android:title="@string/pref_title_key_repeat_delay"
+            android:summary="@string/pref_summary_key_repeat_delay"
+            android:entries="@array/key_repeat_delay_entries"
+            android:entryValues="@array/key_repeat_delay_values"
+            android:defaultValue="400" />
+
+        <ListPreference
+            android:key="key_repeat_interval"
+            android:title="@string/pref_title_key_repeat_interval"
+            android:summary="@string/pref_summary_key_repeat_interval"
+            android:entries="@array/key_repeat_interval_entries"
+            android:entryValues="@array/key_repeat_interval_values"
+            android:defaultValue="75" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_cat_voice">

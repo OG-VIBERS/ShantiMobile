@@ -101,6 +101,28 @@
         <item>fast</item>
     </string-array>
 
+    <string-array name="key_repeat_delay_entries">
+        <item>250 ms</item>
+        <item>400 ms</item>
+        <item>600 ms</item>
+    </string-array>
+    <string-array name="key_repeat_delay_values">
+        <item>250</item>
+        <item>400</item>
+        <item>600</item>
+    </string-array>
+
+    <string-array name="key_repeat_interval_entries">
+        <item>45 ms (Fast)</item>
+        <item>75 ms (Normal)</item>
+        <item>120 ms (Slow)</item>
+    </string-array>
+    <string-array name="key_repeat_interval_values">
+        <item>45</item>
+        <item>75</item>
+        <item>120</item>
+    </string-array>
+
     <string-array name="voice_engine_entries">
         <item>Whisper (Offline)</item>
         <item>System Voice</item>

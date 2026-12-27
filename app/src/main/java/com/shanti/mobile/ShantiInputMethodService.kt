@@ -234,6 +234,9 @@ class ShantiInputMethodService : InputMethodService() {
                 override fun onKey(primaryCode: Int, keyCode: Int) {
                     onKeyTap(primaryCode, keyCode)
                 }
+                override fun onEnterRepeat() {
+                    commitDirectText("\n")
+                }
                 override fun onText(text: CharSequence) {
                     handleTextInput(text.toString())
                 }
@@ -448,8 +451,14 @@ class ShantiInputMethodService : InputMethodService() {
                 else -> SpeedCurve.BALANCED
             },
         )
+        val keySoundEnabled = prefs.getBoolean("key_sound", true)
+        val keyRepeatEnabled = prefs.getBoolean("key_repeat_enabled", true)
+        val keyRepeatDelayMs = prefs.getString("key_repeat_delay", "400")?.toLongOrNull() ?: 400L
+        val keyRepeatIntervalMs = prefs.getString("key_repeat_interval", "75")?.toLongOrNull() ?: 75L
         if (::keyboardView.isInitialized) {
             keyboardView.setJoystickConfig(joystickConfig)
+            keyboardView.setKeySoundEnabled(keySoundEnabled)
+            keyboardView.setKeyRepeatConfig(keyRepeatEnabled, keyRepeatDelayMs, keyRepeatIntervalMs)
         }
         jniBridge.setSetting("general", "auto_vowel_form", prefs.getBoolean("auto_vowel_form", true).toString())
         jniBridge.setSetting("general", "auto_chandra_position", prefs.getBoolean("auto_chandra_position", true).toString())

@@ -51,6 +51,7 @@ pub struct Engine {
     state: EngineState,
     phonetic: PhoneticEngine,
     dictionary: Vec<String>,
+    arabic_dictionary: Vec<String>,
 }
 
 impl Engine {
@@ -71,6 +72,7 @@ impl Engine {
             },
             phonetic: PhoneticEngine::new(),
             dictionary: Vec::new(),
+            arabic_dictionary: Vec::new(),
         }
     }
 
@@ -164,6 +166,11 @@ impl Engine {
         self.dictionary = words;
     }
 
+    /// Load Arabic dictionary words for candidate suggestions.
+    pub fn set_arabic_dictionary(&mut self, words: Vec<String>) {
+        self.arabic_dictionary = words;
+    }
+
     /// Look up the mapped output for a fixed layout key.
     pub fn layout_output(
         &self,
@@ -241,11 +248,12 @@ impl Engine {
         // longest-match (e.g. "ni" -> "নি", not "ন" + "ই"), so converting a
         // single character at a time cannot reproduce the desktop engine.
         if self.is_phonetic_layout() {
-            if self.state.active_layout == "khipro" {
-                self.phonetic.set_method(PhoneticMethod::Khipro);
-            } else {
-                self.phonetic.set_method(PhoneticMethod::Avro);
-            }
+            let method = match self.state.active_layout.as_str() {
+                "khipro" => PhoneticMethod::Khipro,
+                "kyo" => PhoneticMethod::Kyo,
+                _ => PhoneticMethod::Avro,
+            };
+            self.phonetic.set_method(method);
             self.state.composing = self.phonetic.push(ch);
         } else {
             self.state.composing.push(ch);
@@ -259,13 +267,21 @@ impl Engine {
         is_phonetic_layout_name(&self.state.active_layout)
     }
 
+    fn is_arabic_layout(&self) -> bool {
+        matches!(self.state.active_layout.as_str(), "kyo" | "Arabic_Standard")
+    }
+
     /// Dictionary-backed candidate suggestions (prefix match).
     fn suggest(&self, text: &str) -> Vec<Candidate> {
-        if text.is_empty() || self.dictionary.is_empty() {
+        let dict = if self.is_arabic_layout() {
+            &self.arabic_dictionary
+        } else {
+            &self.dictionary
+        };
+        if text.is_empty() || dict.is_empty() {
             return Vec::new();
         }
-        self.dictionary
-            .iter()
+        dict.iter()
             .enumerate()
             .filter(|(_, w)| w.starts_with(text))
             .take(8)
@@ -282,26 +298,29 @@ fn default_layout() -> &'static str {
 }
 
 /// Names of layouts backed by the transliteration engine rather than a fixed
-/// key map. Their bundled JSON files are rule data, not `LayoutFile`s.
+/// key map. Their bundled JSON files are rule/metadata data, not `LayoutFile`s.
 fn is_phonetic_layout_name(name: &str) -> bool {
-    matches!(name, "avrophonetic" | "khipro")
+    matches!(name, "avrophonetic" | "khipro" | "kyo")
 }
 
-/// Phonetic transliteration engine (Avro / Khipro).
+/// Phonetic transliteration engine (Avro / Khipro / Kyo).
 ///
-/// Wraps the same `okkhor` rule engine the desktop `riti` method uses. It
-/// keeps the raw Latin keystrokes for the current word and re-runs the
-/// context-sensitive, longest-match conversion over the whole buffer each
-/// time, so multi-character mappings and conjuncts match the desktop.
+/// Wraps the same `okkhor` rule engine the desktop `riti` method uses for
+/// Bangla, plus `KyoPhonetic` for Arabic. It keeps the raw Latin keystrokes
+/// for the current word and re-runs the context-sensitive, longest-match
+/// conversion over the whole buffer each time, so multi-character mappings and
+/// conjuncts/digraphs match cleanly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PhoneticMethod {
     Avro,
     Khipro,
+    Kyo,
 }
 
 pub struct PhoneticEngine {
     avro: okkhor::parser::Parser,
     khipro: okkhor::khipro::KhiproPhonetic,
+    kyo: KyoPhonetic,
     method: PhoneticMethod,
     /// Raw Latin keystrokes for the current word.
     raw: String,
@@ -318,6 +337,7 @@ impl PhoneticEngine {
         Self {
             avro: okkhor::parser::Parser::new_phonetic(),
             khipro: okkhor::khipro::KhiproPhonetic::new(),
+            kyo: KyoPhonetic::new(),
             method: PhoneticMethod::Avro,
             raw: String::new(),
         }
@@ -358,8 +378,250 @@ impl PhoneticEngine {
         match self.method {
             PhoneticMethod::Avro => self.avro.convert(&self.raw),
             PhoneticMethod::Khipro => self.khipro.convert(&self.raw),
+            PhoneticMethod::Kyo => self.kyo.convert(&self.raw),
         }
     }
+}
+
+/// Pure-Rust rule-based Arabic phonetic transliterator ("Kyo").
+///
+/// Performs context-sensitive longest-match conversion over a raw Latin buffer,
+/// supporting Arabic digraphs (`sh`, `kh`, `th`, `dh`, `gh`, `la`, `aa`, `ee`,
+/// `oo`), emphatic uppercase consonants (`S`, `D`, `T`, `Z`, `H`, `A`),
+/// Arabizi digits (`2`, `3`, `7`), hamza/diacritic suffixes, and common
+/// Romanized Arabic word forms.
+#[derive(Debug, Default)]
+pub struct KyoPhonetic;
+
+impl KyoPhonetic {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub fn convert(&self, raw: &str) -> String {
+        if raw.is_empty() {
+            return String::new();
+        }
+        if let Some(word) = lookup_kyo_word(raw) {
+            return word.to_string();
+        }
+
+        let mut out = String::with_capacity(raw.len() * 2);
+        let mut idx = 0;
+        while idx < raw.len() {
+            let rest = &raw[idx..];
+            if let Some((consumed, replacement)) = match_kyo_rule(raw, idx, rest) {
+                out.push_str(replacement);
+                idx += consumed;
+            } else {
+                let ch = rest.chars().next().expect("non-empty slice");
+                out.push(ch);
+                idx += ch.len_utf8();
+            }
+        }
+        out
+    }
+}
+
+fn is_kyo_vowel(ch: char) -> bool {
+    matches!(ch, 'a' | 'e' | 'i' | 'o' | 'u' | 'E' | 'I' | 'O' | 'U')
+}
+
+fn match_kyo_rule(full: &str, idx: usize, rest: &str) -> Option<(usize, &'static str)> {
+    // 3-char context-sensitive rules (longest match first)
+    if rest.starts_with("laa") {
+        return Some((3, "لا"));
+    }
+
+    // 2-char digraphs and vowel/hamza combinations
+    const DIGRAPHS: &[(&str, &str)] = &[
+        ("sh", "ش"),
+        ("kh", "خ"),
+        ("th", "ث"),
+        ("dh", "ذ"),
+        ("gh", "غ"),
+        ("ph", "ف"),
+        ("ch", "تش"),
+        ("aa", "ا"),
+        ("ee", "ي"),
+        ("ii", "ي"),
+        ("oo", "و"),
+        ("uu", "و"),
+        ("ou", "و"),
+        ("ei", "ي"),
+        ("ey", "ي"),
+        ("la", "لا"),
+        ("a'", "أ"),
+        ("i'", "إ"),
+        ("u'", "ؤ"),
+        ("y'", "ئ"),
+        ("a~", "آ"),
+        ("h'", "ة"),
+        ("t'", "ة"),
+        ("y~", "ى"),
+    ];
+    for &(pat, rep) in DIGRAPHS {
+        if rest.starts_with(pat) {
+            return Some((pat.len(), rep));
+        }
+    }
+
+    // Context-sensitive single/digraph vowel handling:
+    // Collapse redundant doubled vowels across mixed pairs like `ie` -> `ي`, `uo` -> `و`.
+    if rest.starts_with("ie") {
+        return Some((2, "ي"));
+    }
+    if rest.starts_with("uo") {
+        return Some((2, "و"));
+    }
+
+    // Context-sensitive `a` after a word-initial `a` is already matched by `aa`;
+    // if `a` immediately follows an emphatic or consonant + vowel boundary, map normally.
+    let _ = (full, idx, is_kyo_vowel);
+
+    // 1-char rules (case-sensitive for emphatic/hamza letters)
+    let ch = rest.chars().next()?;
+    let rep = match ch {
+        'S' => "ص",
+        'D' => "ض",
+        'T' => "ط",
+        'Z' => "ظ",
+        'H' => "ح",
+        'A' | '3' => "ع",
+        '7' => "ح",
+        '2' => "ء",
+        'Y' => "ى",
+        'E' => "ة",
+        'I' => "إ",
+        'O' => "أ",
+        'U' => "ؤ",
+        'a' => "ا",
+        'b' | 'B' | 'p' | 'P' => "ب",
+        'c' | 'C' | 'k' | 'K' => "ك",
+        'd' => "د",
+        'e' | 'i' | 'y' => "ي",
+        'f' | 'F' | 'v' | 'V' => "ف",
+        'g' | 'G' => "غ",
+        'h' => "ه",
+        'j' | 'J' => "ج",
+        'l' | 'L' => "ل",
+        'm' | 'M' => "م",
+        'n' | 'N' => "ن",
+        'o' | 'u' | 'w' | 'W' => "و",
+        'q' | 'Q' => "ق",
+        'r' | 'R' => "ر",
+        's' => "س",
+        't' => "ت",
+        'x' | 'X' => "خ",
+        'z' => "ز",
+        ',' => "،",
+        ';' => "؛",
+        '?' => "؟",
+        _ => return None,
+    };
+    Some((ch.len_utf8(), rep))
+}
+
+fn lookup_kyo_word(raw: &str) -> Option<&'static str> {
+    let word = match raw {
+        "salam" | "salaam" => "سلام",
+        "shukran" | "shukraan" => "شكرا",
+        "ahlan" => "اهلا",
+        "marhaba" | "marHaba" => "مرحبا",
+        "kitab" | "kitaab" => "كتاب",
+        "allah" | "Allah" => "الله",
+        "bismillah" => "بسم الله",
+        "inshallah" | "inshaallah" => "ان شاء الله",
+        "alhamdulillah" | "alHamduLillah" => "الحمد لله",
+        "mashallah" => "ما شاء الله",
+        "subhanallah" => "سبحان الله",
+        "assalamu" | "assalam" => "السلام",
+        "alaikum" | "alaykum" => "عليكم",
+        "habibi" | "Habibi" | "7abibi" => "حبيبي",
+        "habibti" | "Habibti" | "7abibti" => "حبيبتي",
+        "sabah" | "SabaH" => "صباح",
+        "masa" => "مساء",
+        "masa2" => "مساء",
+        "sama2" => "سماء",
+        "ma2" => "ماء",
+        "khair" | "khayr" => "خير",
+        "tayyib" | "Tayyib" => "طيب",
+        "tamam" => "تمام",
+        "mumtaz" => "ممتاز",
+        "jamil" => "جميل",
+        "kabir" | "kabeer" => "كبير",
+        "saghir" | "sagheer" | "Saghir" => "صغير",
+        "qamar" => "قمر",
+        "shams" => "شمس",
+        "bayt" | "bait" => "بيت",
+        "qalb" => "قلب",
+        "islam" => "اسلام",
+        "muslim" => "مسلم",
+        "quran" => "قران",
+        "muhammad" | "mohammed" | "mohammad" => "محمد",
+        "ramadan" | "ramaDan" => "رمضان",
+        "eid" => "عيد",
+        "naam" | "na3am" | "naAm" => "نعم",
+        "afwan" | "3afwan" | "Afwan" => "عفوا",
+        "yalla" => "يلا",
+        "khalas" | "khalaS" => "خلاص",
+        "arabi" | "3arabi" | "Arabi" => "عربي",
+        "madrasa" => "مدرسة",
+        "maktab" => "مكتب",
+        "sadiq" | "Sadiq" => "صديق",
+        "sabr" | "Sabr" => "صبر",
+        "rahma" | "raHma" => "رحمة",
+        "baraka" => "بركة",
+        "janna" => "جنة",
+        "salat" | "Salat" => "صلاة",
+        "zakat" => "زكاة",
+        "hajj" | "Hajj" => "حج",
+        "jumaa" => "جمعة",
+        "shabab" => "شباب",
+        "walad" => "ولد",
+        "bint" => "بنت",
+        "ustadh" => "استاذ",
+        "talib" | "Talib" => "طالب",
+        "jamia" => "جامعة",
+        "madina" => "مدينة",
+        "balad" => "بلد",
+        "dunya" => "دنيا",
+        "hayat" | "Hayat" => "حياة",
+        "mawt" => "موت",
+        "yawm" => "يوم",
+        "layl" => "ليل",
+        "shahr" => "شهر",
+        "sana" => "سنة",
+        "waqt" => "وقت",
+        "kayfa" | "kayf" => "كيف",
+        "ayna" => "اين",
+        "mata" => "متى",
+        "madha" => "ماذا",
+        "limadha" => "لماذا",
+        "hadha" => "هذا",
+        "hadhihi" => "هذه",
+        "nahnu" | "naHnu" => "نحن",
+        "anta" | "anti" => "انت",
+        "huwa" => "هو",
+        "hiya" => "هي",
+        "ism" => "اسم",
+        "noor" | "nur" => "نور",
+        "ilm" | "3ilm" => "علم",
+        "amal" => "امل",
+        "haqq" | "Haqq" => "حق",
+        "shukr" => "شكر",
+        "aman" => "امان",
+        "karim" | "kareem" => "كريم",
+        "rahim" | "raheem" | "raHim" => "رحيم",
+        "rahman" | "raHman" => "رحمن",
+        "aziz" | "3aziz" | "Aziz" => "عزيز",
+        "hakim" | "Hakim" => "حكيم",
+        "malik" => "ملك",
+        "amir" => "امير",
+        "sultan" | "SulTan" => "سلطان",
+        _ => return None,
+    };
+    Some(word)
 }
 
 #[cfg(test)]
@@ -539,7 +801,158 @@ mod tests {
         let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-phonetic-switch"));
         assert!(eng.switch_layout("khipro").is_ok());
         assert_eq!(eng.state().active_layout, "khipro");
+        assert!(eng.switch_layout("kyo").is_ok());
+        assert_eq!(eng.state().active_layout, "kyo");
         assert!(eng.switch_layout("avrophonetic").is_ok());
         assert!(eng.switch_layout("Missing").is_err());
+    }
+
+    #[test]
+    fn kyo_transliterates_digraphs_emphatics_and_common_words() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-kyo-words"));
+        eng.switch_layout("kyo").unwrap();
+
+        let type_word = |eng: &mut Engine, latin: &str| -> String {
+            eng.reset_composing();
+            let mut last = String::new();
+            for ch in latin.chars() {
+                match eng.key_down(VirtualKey::Char(ch)) {
+                    KeyResult::Compose(t) | KeyResult::Commit(t) => last = t,
+                    other => panic!("unexpected result for {:?}: {:?}", latin, other),
+                }
+            }
+            last
+        };
+
+        assert_eq!(type_word(&mut eng, "salam"), "سلام");
+        assert_eq!(type_word(&mut eng, "shukran"), "شكرا");
+        assert_eq!(type_word(&mut eng, "ahlan"), "اهلا");
+        assert_eq!(type_word(&mut eng, "marhaba"), "مرحبا");
+        assert_eq!(type_word(&mut eng, "kitab"), "كتاب");
+        assert_eq!(type_word(&mut eng, "allah"), "الله");
+
+        // Digraphs, long vowels, ligatures, emphatics, and Arabizi digits
+        assert_eq!(type_word(&mut eng, "sh"), "ش");
+        assert_eq!(type_word(&mut eng, "kh"), "خ");
+        assert_eq!(type_word(&mut eng, "th"), "ث");
+        assert_eq!(type_word(&mut eng, "dh"), "ذ");
+        assert_eq!(type_word(&mut eng, "gh"), "غ");
+        assert_eq!(type_word(&mut eng, "la"), "لا");
+        assert_eq!(type_word(&mut eng, "aa"), "ا");
+        assert_eq!(type_word(&mut eng, "ee"), "ي");
+        assert_eq!(type_word(&mut eng, "oo"), "و");
+        assert_eq!(type_word(&mut eng, "S"), "ص");
+        assert_eq!(type_word(&mut eng, "D"), "ض");
+        assert_eq!(type_word(&mut eng, "T"), "ط");
+        assert_eq!(type_word(&mut eng, "Z"), "ظ");
+        assert_eq!(type_word(&mut eng, "H"), "ح");
+        assert_eq!(type_word(&mut eng, "A"), "ع");
+        assert_eq!(type_word(&mut eng, "3"), "ع");
+        assert_eq!(type_word(&mut eng, "7"), "ح");
+        assert_eq!(type_word(&mut eng, "2"), "ء");
+        assert_eq!(type_word(&mut eng, "3ali"), "عالي");
+        assert_eq!(type_word(&mut eng, "7ub"), "حوب");
+    }
+
+    #[test]
+    fn kyo_backspace_operates_on_raw_latin_buffer() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-kyo-bs"));
+        eng.switch_layout("kyo").unwrap();
+
+        assert_eq!(
+            eng.key_down(VirtualKey::Char('s')),
+            KeyResult::Compose("س".into())
+        );
+        // Typing 'h' turns 's' into the digraph 'sh' -> 'ش'.
+        assert_eq!(
+            eng.key_down(VirtualKey::Char('h')),
+            KeyResult::Compose("ش".into())
+        );
+        // Backspace removes raw 'h', restoring 's' -> 'س'.
+        assert_eq!(
+            eng.key_down(VirtualKey::BackSpace),
+            KeyResult::Compose("س".into())
+        );
+        assert_eq!(eng.key_down(VirtualKey::BackSpace), KeyResult::ClearCompose);
+    }
+
+    #[test]
+    fn arabic_dictionary_suggestions_apply_to_arabic_layouts_only() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-ar-dict"));
+        eng.set_dictionary(vec!["আমি".to_string(), "আমরা".to_string()]);
+        eng.set_arabic_dictionary(vec![
+            "سلام".to_string(),
+            "سماء".to_string(),
+            "شكرا".to_string(),
+            "كتاب".to_string(),
+        ]);
+
+        // Bangla layout queries self.dictionary
+        eng.set_composing("আম".to_string());
+        assert_eq!(eng.state().candidates.len(), 2);
+        assert_eq!(eng.state().candidates[0].text, "আমি");
+
+        // Kyo layout queries self.arabic_dictionary
+        eng.switch_layout("kyo").unwrap();
+        eng.key_down(VirtualKey::Char('s'));
+        let kyo_cands: Vec<&str> = eng
+            .state()
+            .candidates
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect();
+        assert_eq!(kyo_cands, vec!["سلام", "سماء"]);
+
+        // Arabic_Standard fixed layout also queries self.arabic_dictionary
+        eng.load_layout(
+            "Arabic_Standard",
+            r#"{"info":{"layout":{"name":"Arabic Standard"}},"type":"fixed","layout":{"Key_a_Normal":"ش"}}"#,
+        )
+        .unwrap();
+        eng.switch_layout("Arabic_Standard").unwrap();
+        eng.set_composing("ش".to_string());
+        let std_cands: Vec<&str> = eng
+            .state()
+            .candidates
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect();
+        assert_eq!(std_cands, vec!["شكرا"]);
+
+        // Switching back to Bangla stops returning Arabic candidates
+        eng.switch_layout("avrophonetic").unwrap();
+        eng.set_composing("س".to_string());
+        assert!(eng.state().candidates.is_empty());
+    }
+
+    #[test]
+    fn bundled_arabic_standard_and_dictionary_assets_load_cleanly() {
+        let layout_json = include_str!("../../../app/src/main/assets/layouts/Arabic_Standard.json");
+        let dict_json = include_str!("../../../app/src/main/assets/arabic_dictionary.json");
+        let words: Vec<String> = serde_json::from_str(dict_json).expect("valid arabic dictionary");
+        assert!(words.len() >= 150);
+
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-ar-assets"));
+        eng.load_layout("Arabic_Standard", layout_json)
+            .expect("Arabic_Standard.json should parse as LayoutFile");
+        eng.switch_layout("Arabic_Standard").unwrap();
+        eng.set_arabic_dictionary(words);
+
+        assert_eq!(
+            eng.layout_output("Arabic_Standard", "q", KeyMode::Normal),
+            Some("ض".into())
+        );
+        assert_eq!(
+            eng.layout_output("Arabic_Standard", "b", KeyMode::Normal),
+            Some("لا".into())
+        );
+        assert_eq!(
+            eng.layout_output("Arabic_Standard", "0", KeyMode::Normal),
+            Some("٠".into())
+        );
+        assert_eq!(
+            eng.layout_output("Arabic_Standard", "H", KeyMode::Normal),
+            Some("أ".into())
+        );
     }
 }

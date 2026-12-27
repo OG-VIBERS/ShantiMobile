@@ -46,7 +46,9 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 > selection/preview/install live in app settings with fixed-only installs.
 > Engine-side option application (smart quotes, autocorrect, English
 > suggestions, advanced fixed-layout transforms) remains the tracked Unit B
-> follow-up.
+> follow-up. For physical/hardware keyboard mode, minimal docked bar UI, and full
+> `T1`–`T28` desktop parity on external keyboards, see
+> [Section 2.5](#25-physical--hardware-keyboard-mode-desktop-parity-on-android).
 
 ### Desktop features explicitly NOT ported (out of scope for Android)
 
@@ -71,12 +73,74 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | M5 | Resizable keyboard height | Adjustable key size | Settings slider, scale key grid |
 | M6 | Emoji panel | Built-in emoji picker | Popup grid above candidates |
 | M7 | Clipboard manager | History of copied text with pin/unpin | `ClipboardManager` + Room/DataStore history |
-| M8 | Voice typing | Speech-to-text via system recognizer | `SpeechRecognizer` intent, microphone permission |
+| M8 | Voice typing | On-device Whisper GGML speech-to-text (Bangla/English/Auto) with System Voice IME fallback | `AudioRecord` + `whisper.cpp` JNI / `whisper-rs` (Cargo feature), `SpeechRecognizer` fallback, `RECORD_AUDIO` |
 | M9 | Text-editing / cursor navigation | Inverted-T arrow cluster on Row 5 (tap, swipe, variable-speed joystick; up/down move lines) plus `Ctrl+C`/`V`/`X`/`Z`/`A` shortcuts | `KeyboardView` Inverted-T cluster + `DPAD_*` / `performContextMenuAction` |
 | M10 | Spacebar swipe layout switching | Horizontal swipe on Spacebar cycles enabled layouts; Row 5 slot holds Emoji button | `Space` swipe gesture → `switchToNextInputMethod()` / layout cycle |
 | M11 | Input-type-aware views | Password hides text, number shows numeric pad | `EditorInfo.inputType` checks in `onStartInputView` |
 | M12 | Fullscreen / landscape handling | Adapt to orientation, don't exceed 50% screen non-fullscreen | `onEvaluateFullscreenMode()`, `onEvaluateInputViewShown()` |
 | M13 | App-level settings activity | Launcher icon + settings page | `ACTION_MAIN` activity, `android:settingsActivity` |
+
+### 2.1 On-Device Whisper Voice Recognition (M8)
+
+- **Inference & audio capture:** Run quantized GGML/Whisper models completely on-device (`whisper.cpp` via JNI or `whisper-rs` gated behind a Cargo feature flag) fed by `AudioRecord` capturing 16 kHz mono 32-bit float PCM, with Android's System Voice IME (`SpeechRecognizer`) available as an optional fallback in settings.
+- **Model storage & variants:** Never bundle Whisper weights in the APK. Store downloaded or locally imported `.bin` GGML models under `no_backup_dir/whisper/` (`Tiny ~40MB`, `Base ~60MB`, `Small ~190MB`). Quantized `Small` (Q5) is recommended for Bangla recognition accuracy.
+- **Permission & Voice Sheet UI:** Request `RECORD_AUDIO` at runtime on first mic tap (redirecting cleanly if denied). The in-IME Voice Sheet provides a language pill cycling `Bangla (bn)` / `English (en)` / `Auto`, active model badge, animated waveform, explicit states (`Tap mic to speak`, `Listening...`, `Transcribing with Whisper...`), live transcript preview, `Record`/`Stop`, `Cancel`/`Insert` into the active `InputConnection`, and a `Models` shortcut to Settings.
+- **Offline privacy guarantee:** Audio capture, inference, and model storage execute 100% locally on the device; no audio buffers or transcripts are sent to external servers when Whisper is active.
+
+### 2.2 Arabic Language Support (Kyo Phonetic, Arabic Standard & Dictionary)
+
+- **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (phonetic Arabic) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
+- **IME subtypes & Spacebar swipe cycling:** Register IME subtypes `ar_kyo` and `ar_standard`. Spacebar swipe layout cycling (`M10`) and hardware `Ctrl+Space` layout switching include `ar_kyo` and/or `ar_standard` only when their respective Settings toggles are enabled.
+- **Arabic dictionary & RTL candidates:** Bundle `assets/arabic_dictionary.json` to power right-to-left (RTL) candidate suggestions in the candidate bar for both `ar_kyo` and `ar_standard` (controlled by the **Arabic dictionary suggestions** toggle).
+- **Keycap & sub-legend rules:** Kyo renders QWERTY keys with Arabic phonetic sub-legends (`Normal` and `Shift` layers); Arabic Standard renders authentic Arabic 101 keycaps (`ض`–`ظ`, Arabic-Indic digits `١`–`٠`, and `Shift` diacritics/hamzas) with **no English sub-labels**.
+- **Custom Kyo / Arabic layout install (`T25` extension):** Extend the `.json` layout installer in Settings to allow importing or updating custom Kyo phonetic or Arabic fixed `.json` layouts into internal storage (`filesDir/shanti-keyboard/layouts/`).
+
+---
+
+## 2.5 Physical / Hardware Keyboard Mode (Desktop Parity on Android)
+
+External USB, Bluetooth, and folio keyboards must deliver full ShantiDesktop (`T1`–`T28`) typing parity inside Android's `InputMethodService` while keeping the screen uncluttered.
+
+### 2.5.1 Detection & Lifecycle
+
+- **Hardware keyboard detection:** Inspect `Configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO` and `Configuration.keyboard == Configuration.KEYBOARD_QWERTY` inside `onEvaluateInputViewShown()` and `onConfigurationChanged()`.
+- **Hot-plug & detach mid-session:** When a physical keyboard is connected or disconnected during active typing, safely finish any live composing text (`finishComposingText()`, committing the active preedit without losing characters), re-evaluate `updateInputViewShown()`, and transition cleanly between the 5-row virtual `KeyboardView` and the minimal docked hardware bar.
+- **On-screen keys override:** Provide a settings toggle — **Show on-screen keys when physical keyboard is connected** (default `false`) — honoring Android's `SHOW_IME_WITH_HARD_KEYBOARD` system preference when users explicitly want the touch key grid visible alongside hardware input.
+
+### 2.5.2 What to Show on Screen (Minimal Docked Bar)
+
+When a physical keyboard is active and the on-screen keys toggle is `false`, hide the 5-row virtual `KeyboardView` and render a compact `40dp` Material You docked bottom bar (`surfaceContainerHigh`):
+
+| Slot | Component | Behavior |
+|------|-----------|----------|
+| Leading | Active layout badge pill | Displays active layout (`Avro`, `Khipro`, `Probhat`, `EN`, etc.); tap cycles or opens layout picker |
+| Center | Numbered candidate chips (`1`–`9`) | Horizontal strip or expandable vertical list per `T12`; active selection highlighted with `primaryContainer` |
+| Trailing | Inline action icons | Material Symbols for Layout Preview overlay (`T24`), Clipboard (`M7`), Mic (`M8`), and Settings (`M13`) |
+
+- **Idle visibility mode:** User setting to either **auto-hide when idle** (hidden when not composing, appearing automatically on preedit) or **always show** the compact `40dp` layout status pill at the bottom of the screen.
+
+### 2.5.3 Full Desktop Feature Parity on Physical Keys (`T1`–`T28`)
+
+| Scope | Hardware key handling & parity behavior |
+|-------|-----------------------------------------|
+| Phonetic (`T1` Avro, `T2` Khipro) | Intercept hardware `onKeyDown`/`onKeyUp`, feed `Shift`/`CapsLock`-aware Latin characters into `shanti-core` `okkhor`, render inline preedit via `setComposingText` + numbered candidates (`1`–`9`), support Latin-level `Backspace`, `Space`/`Enter` commit, and `Esc` cancel |
+| Fixed layouts (`T3`–`T8`, `T25` custom `.json`) | Map hardware `keyCode` + `Shift` + Right Alt (`AltGr`, `META_ALT_RIGHT_ON`) via `AndroidKeyNames` → `layoutOutput`; apply all fixed-layout transforms (`T17` auto vowel form, `T18` auto chandra position, `T19` old reph, `T20` traditional kar joining, `T21` modern/old kar order, `T23` previous-window suggestions) |
+| Number pad (`T22`) | Hardware `KEYCODE_NUMPAD_0`–`KEYCODE_NUMPAD_9` output Bangla digits (`০`–`৯`) when enabled on Bangla layouts, and ASCII digits (`0`–`9`) on English |
+| Text processing & encoding (`T9`, `T10`, `T13`, `T15`, `T16`) | Smart quoting (`T16`), AutoCorrect (`T15`), English suggestions (`T13`), and Unicode/ANSI encoding (`T9`/`T10`) apply identically to hardware keystrokes |
+| On-demand Layout Viewer (`T24`) | Hotkey (`Ctrl+Alt+L`) or the docked bar Layout Preview icon toggles a read-only painted keycap overlay with `Normal`, `Shift`, and `AltGr` layers for reference while typing |
+
+### 2.5.4 Hardware Shortcuts, Candidate Navigation & Pass-Through
+
+| Category | Key / Shortcut | Behavior |
+|----------|----------------|----------|
+| Layout switching | `Ctrl+Space`, `Meta+Space`, `KEYCODE_LANGUAGE_SWITCH` | Finish/commit live preedit before switching layouts and flash a brief layout indicator (`Shift+Space` and `Shift+Enter` are reserved for newline insertion) |
+| Newline insertion | `Shift+Space`, `Shift+Enter` | Commit any live composing text and insert a literal newline (`\n`) in chat/action fields instead of triggering the field's send/editor action |
+| Candidate next / prev | `Tab` / `Down` / `Right` (next), `Shift+Tab` / `Up` / `Left` (previous) | Cycle candidate highlight (`primaryContainer`) while composing |
+| Candidate commit / cancel | `1`–`9` (or `Alt+1`–`9`), `Enter`, `Space`, `Esc` | `1`–`9` / `Alt+1`–`9` directly commit indexed candidate; `Enter` commits without inserting a newline (`T23`); `Space` commits + inserts space; `Esc` clears composing |
+| Host-app shortcut pass-through | `Ctrl+C`/`V`/`X`/`Z`/`Y`/`A`/`F`/`S`, `Alt+Tab`, `Meta+*`, `F1`–`F12`, media keys | Finish any live composing word and pass the key event unmodified to the host app |
+
+- **Matched `onKeyDown` / `onKeyUp`:** Track every key code intercepted in `onKeyDown` and always consume its matching `onKeyUp` so host apps never receive orphaned key-up events.
+- **Password & masked fields (`M11`):** Automatically bypass the Bangla engine and suppress candidate display when `EditorInfo.inputType` indicates a password field, passing raw hardware Latin key events directly to the host app.
 
 ---
 
@@ -98,12 +162,14 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Key gaps:** `horizontalGap`/`verticalGap` add dead zones between keys that still count toward touch area; visual key size can be smaller than touch area.
 - **Keyboard height:** Occupies ≤ 50% of screen in non-fullscreen mode; fullscreen allowed in landscape per `onEvaluateFullscreenMode()`.
 - **Candidate bar:** Fixed-height surface at the top of the keyboard (no separate control topbar above it); horizontally scrolling candidate chips, leading dismiss (X), trailing inline Clipboard/Mic icons (Phase 2) and expand chevron.
+- **Physical keyboard mode:** Hides the 5-row virtual key grid (unless overridden) and docks a compact `40dp` Material You bar (`surfaceContainerHigh`) with layout pill, numbered candidates, and inline utility icons (see [Section 2.5](#25-physical--hardware-keyboard-mode-desktop-parity-on-android)).
 - **Laptop QWERTY layout (5 rows):**
   - Row 1: `` ` ~ ``, `1 !`–`0 )`, `- _`, `= +`, and top-right Backspace.
   - Row 2: `Tab`, `q`–`p`, `[ {`, `] }`, `\ |`.
   - Row 3: `Caps Lock` (with active indicator dot), `a`–`l`, `; :`, `' "`, and home-row `Enter`.
   - Row 4: Left `Shift`, `z`–`m`, `, <`, `. >`, `/ ?`, and Right `Shift`.
   - Row 5: `Ctrl`, `Emoji`, `Alt`, `Space` (horizontal swipe switches layout), `AltGr`, and an Inverted-T arrow cluster (`Left` | stacked `Up`/`Down` | `Right`) supporting tap, swipe, and variable-speed joystick cursor navigation (`Up`/`Down` move between lines; `Left`/`Right` move characters).
+  - **Newline in chat/action fields:** `Shift+Space` and `Shift+Enter` commit any live composing text and insert a literal newline (`\n`) instead of triggering the field's send/editor action, preventing accidental sends.
 - **Sub-legends:** Phonetic layouts (Avro Phonetic, Khipro) show Bangla character hints as small top-right sub-legends on letter keys (updating for Shift/Caps Lock). Fixed Bangla layouts show only Bangla keycaps (no English sub-labels).
 - **Orientation:** Portrait and landscape both supported; layout scales via `Configuration` changes handled by `configChanges`.
 
@@ -114,6 +180,7 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 | Key | `Material` button/key shape, 48×48dp min touch, ripple on press, state layer for pressed/selected |
 | Candidate chip | Filled/tonal chip, `primary` container for selected, text `onPrimaryContainer` |
 | Candidate bar | `surfaceContainerHighest`, leading dismiss button, trailing expand chevron |
+| Hardware docked bar | `40dp` `surfaceContainerHigh` strip with layout pill, numbered candidates (`1`–`9`, `primaryContainer`), and inline icons (see Section 2.5) |
 | Settings | Material 3 `Preference` screens, `ListPreference`, `SwitchPreference`, `SliderPreference` |
 | Layout preview | Grid of painted keycaps with Normal and Shift/AltGr tabs |
 | Theme picker | Color seed picker + dynamic color toggle + light/dark/system |

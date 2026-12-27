@@ -163,13 +163,15 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Keyboard height:** Occupies ≤ 50% of screen in non-fullscreen mode; fullscreen allowed in landscape per `onEvaluateFullscreenMode()`.
 - **Suggestion bar:** Fixed-height surface at the top of the keyboard (no separate control topbar above it); horizontally scrolling suggestion chips, leading dismiss (X), trailing inline Clipboard/Mic icons (Phase 2) and expand chevron.
 - **Physical keyboard mode:** Hides the 5-row virtual key grid (unless overridden) and docks a compact `40dp` Material You bar (`surfaceContainerHigh`) with layout pill, numbered candidates, and inline utility icons (see [Section 2.5](#25-physical--hardware-keyboard-mode-desktop-parity-on-android)).
-- **Laptop QWERTY layout (5 rows):**
-  - Row 1: `` ` ~ ``, `1 !`–`0 )`, `- _`, `= +`, and top-right Backspace.
-  - Row 2: `Tab`, `q`–`p`, `[ {`, `] }`, `\ |`.
-  - Row 3: `Caps Lock` (with active indicator dot), `a`–`l`, `; :`, `' "`, and home-row `Enter`.
-  - Row 4: Left `Shift`, `z`–`m`, `, <`, `. >`, `/ ?`, and Right `Shift`.
-  - Row 5: `Ctrl`, `Emoji`, `Alt`, `Space` (horizontal swipe switches layout), `AltGr`, and an Inverted-T arrow cluster (`Left` | stacked `Up`/`Down` | `Right`) supporting tap, swipe, and variable-speed joystick cursor navigation (`Up`/`Down` move between lines; `Left`/`Right` move characters).
+- **Laptop QWERTY layout (15.50u PC-staggered 5-row grid):**
+  - Row 1 (`15.50u`): `1 !`–`0 )`, `- _`, `= +` (`1.16u` each), and top-right `Backspace` (`1.58u`).
+  - Row 2 (`15.50u`): `` ` ~ `` (`0.58u`, `Tab` dropped from the soft grid), `q`–`p` and `[ {`, `] }` (uniform `1.15u`), `\ |` (`1.12u`).
+  - Row 3 (`15.50u`): `Caps Lock` (`1.00u`, with active indicator dot), `a`–`l`, `; :`, `' "` (`1.15u` each), and home-row `Enter` (`1.85u`).
+  - Row 4 (`15.50u`): Left `Shift` (`1.35u`), `z`–`m`, `, <`, `. >`, `/ ?` (`1.15u` each), and Right `Shift` (`2.65u`).
+  - Row 5: `Ctrl`, `Emoji`, `Space` (horizontal swipe switches layout), `AltGr`, and an Inverted-T arrow cluster (`Left` | stacked `Up`/`Down` | `Right`) supporting tap, hold-to-repeat, swipe, and variable-speed 8-way pressure joystick cursor navigation (`Up`/`Down` move between lines; `Left`/`Right` move characters).
   - **Newline in chat/action fields:** `Shift+Space` and `Shift+Enter` commit any live composing text and insert a literal newline (`\n`) instead of triggering the field's send/editor action, preventing accidental sends.
+- **Key elevation & depth:** Soft blurred drop shadows (`ShadowLayer`) under resting keys and `1.5dp` downward press depression on active keys and Inverted-T arrows.
+- **Key sound & hold-to-repeat:** Optional key press sound (`key_sound` preference via `AudioManager.playSoundEffect`) and configurable hold-to-repeat (`key_repeat_enabled`, `key_repeat_delay`, `key_repeat_interval`) for `Backspace`, `Enter` (`onEnterRepeat`), and Inverted-T arrows with smooth handoff to the 8-way pressure joystick on drag.
 - **Sub-legends:** Phonetic layouts (Avro Phonetic, Khipro) show Bangla character hints as small top-right sub-legends on letter keys (updating for Shift/Caps Lock). Fixed Bangla layouts show only Bangla keycaps (no English sub-labels).
 - **Orientation:** Portrait and landscape both supported; layout scales via `Configuration` changes handled by `configChanges`.
 
@@ -189,7 +191,7 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 ### 3.4 Motion & interaction
 
 - **Ripple:** Material touch ripple on every key and candidate.
-- **Press feedback:** Haptic (M1) + visual press state, no delay.
+- **Press feedback:** Haptic (`M2`), optional key press sound (`key_sound`), and `1.5dp` visual press depression without shadow, no delay.
 - **Layout switch:** Cross-fade between key grids; globe key animates rotation.
 - **Suggestion appearance:** Slide-up in the suggestion bar when composing; dismiss on commit/space.
 - **No desktop windowing:** Android IME is a single window (input view + candidates view); no floating top bar, no separate settings window inside the IME.

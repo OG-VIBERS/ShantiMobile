@@ -4,6 +4,19 @@
 //! phonetic transliteration state, composing text, candidates, and settings
 //! application. The Android host layer drives this through a JNI/FFI seam.
 
+pub mod clipboard;
+pub mod dictionary;
+pub mod grapheme;
+pub mod joystick;
+
+pub use clipboard::{ClipItem, ClipboardHistory};
+pub use dictionary::parse_dictionary_json;
+pub use grapheme::last_cluster_code_points;
+pub use joystick::{
+    clamped_puck_offset, evaluate_drag, tap_zone, JoystickConfig, JoystickSample, NavDirection,
+    PressureSensitivity, SpeedCurve,
+};
+
 use shanti_config::Config;
 pub use shanti_keysyms::VirtualKey;
 pub use shanti_layout::KeyMode;
@@ -166,9 +179,21 @@ impl Engine {
         self.dictionary = words;
     }
 
+    /// Parse a dictionary JSON payload (grouped object or flat array) and
+    /// load its words for candidate suggestions.
+    pub fn load_dictionary_json(&mut self, json: &str) {
+        self.set_dictionary(dictionary::parse_dictionary_json(json));
+    }
+
     /// Load Arabic dictionary words for candidate suggestions.
     pub fn set_arabic_dictionary(&mut self, words: Vec<String>) {
         self.arabic_dictionary = words;
+    }
+
+    /// Parse a dictionary JSON payload and load its words for Arabic
+    /// candidate suggestions.
+    pub fn load_arabic_dictionary_json(&mut self, json: &str) {
+        self.set_arabic_dictionary(dictionary::parse_dictionary_json(json));
     }
 
     /// Look up the mapped output for a fixed layout key.
@@ -954,5 +979,30 @@ mod tests {
             eng.layout_output("Arabic_Standard", "H", KeyMode::Normal),
             Some("أ".into())
         );
+    }
+
+    #[test]
+    fn engine_loads_dictionary_json_for_bangla_and_arabic() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-dict-json"));
+        eng.load_dictionary_json(r#"{"a":["আমি","আমরা","আমি"]}"#);
+        eng.set_composing("আম".to_string());
+        let bn: Vec<&str> = eng
+            .state()
+            .candidates
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect();
+        assert_eq!(bn, vec!["আমি", "আমরা"]);
+
+        eng.load_arabic_dictionary_json(r#"["سلام","سماء"]"#);
+        eng.switch_layout("kyo").unwrap();
+        eng.key_down(VirtualKey::Char('s'));
+        let ar: Vec<&str> = eng
+            .state()
+            .candidates
+            .iter()
+            .map(|c| c.text.as_str())
+            .collect();
+        assert_eq!(ar, vec!["سلام", "سماء"]);
     }
 }

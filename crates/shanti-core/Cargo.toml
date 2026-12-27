@@ -12,7 +12,9 @@ shanti-keysyms = { path = "../shanti-keysyms" }
 shanti-layout = { path = "../shanti-layout" }
 shanti-config = { path = "../shanti-config" }
 shanti-paths = { path = "../shanti-paths" }
+serde = "1"
 serde_json = "1"
+unicode-segmentation = "1.12"
 # Avro/Khipro phonetic transliteration, the same rule engine the desktop
 # `riti` method uses. Pure Rust, no runtime dependencies, Android-safe.
 okkhor = { version = "0.8", features = ["khipro"] }

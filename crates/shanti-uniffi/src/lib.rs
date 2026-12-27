@@ -4,7 +4,13 @@
 //! typed records, enums, and errors. `shanti-core` itself remains pure Rust
 //! with no FFI or Android dependencies.
 
-use shanti_core::{Candidate, Engine, EngineState, KeyMode, KeyResult, VirtualKey};
+use shanti_core::{
+    clamped_puck_offset as core_clamped_puck_offset, evaluate_drag as core_evaluate_drag,
+    last_cluster_code_points as core_last_cluster_code_points,
+    parse_dictionary_json as core_parse_dictionary_json, tap_zone as core_tap_zone, Candidate,
+    ClipItem, ClipboardHistory, Engine, EngineState, JoystickConfig, JoystickSample, KeyMode,
+    KeyResult, NavDirection, PressureSensitivity, SpeedCurve, VirtualKey,
+};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -179,9 +185,21 @@ impl ShantiEngine {
         Ok(())
     }
 
+    pub fn load_dictionary_json(&self, json: String) -> Result<(), ShantiError> {
+        let mut eng = self.lock()?;
+        eng.load_dictionary_json(&json);
+        Ok(())
+    }
+
     pub fn set_arabic_dictionary(&self, words: Vec<String>) -> Result<(), ShantiError> {
         let mut eng = self.lock()?;
         eng.set_arabic_dictionary(words);
+        Ok(())
+    }
+
+    pub fn load_arabic_dictionary_json(&self, json: String) -> Result<(), ShantiError> {
+        let mut eng = self.lock()?;
+        eng.load_arabic_dictionary_json(&json);
         Ok(())
     }
 
@@ -212,6 +230,219 @@ impl ShantiEngine {
             reason: e.to_string(),
         })
     }
+}
+
+/// Cursor navigation direction emitted by the Inverted-T arrow cluster.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiNavDirection {
+    Left,
+    Right,
+    Up,
+    Down,
+    UpLeft,
+    UpRight,
+    DownLeft,
+    DownRight,
+}
+
+impl From<NavDirection> for FfiNavDirection {
+    fn from(value: NavDirection) -> Self {
+        match value {
+            NavDirection::Left => Self::Left,
+            NavDirection::Right => Self::Right,
+            NavDirection::Up => Self::Up,
+            NavDirection::Down => Self::Down,
+            NavDirection::UpLeft => Self::UpLeft,
+            NavDirection::UpRight => Self::UpRight,
+            NavDirection::DownLeft => Self::DownLeft,
+            NavDirection::DownRight => Self::DownRight,
+        }
+    }
+}
+
+/// How strongly touch pressure modulates cursor repeat speed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiPressureSensitivity {
+    Off,
+    Low,
+    Medium,
+    High,
+}
+
+impl From<FfiPressureSensitivity> for PressureSensitivity {
+    fn from(value: FfiPressureSensitivity) -> Self {
+        match value {
+            FfiPressureSensitivity::Off => Self::Off,
+            FfiPressureSensitivity::Low => Self::Low,
+            FfiPressureSensitivity::Medium => Self::Medium,
+            FfiPressureSensitivity::High => Self::High,
+        }
+    }
+}
+
+/// Overall cursor repeat speed curve for joystick dragging.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiSpeedCurve {
+    Gentle,
+    Balanced,
+    Fast,
+}
+
+impl From<FfiSpeedCurve> for SpeedCurve {
+    fn from(value: FfiSpeedCurve) -> Self {
+        match value {
+            FfiSpeedCurve::Gentle => Self::Gentle,
+            FfiSpeedCurve::Balanced => Self::Balanced,
+            FfiSpeedCurve::Fast => Self::Fast,
+        }
+    }
+}
+
+/// User-configurable cursor joystick behavior.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct FfiJoystickConfig {
+    pub diagonal: bool,
+    pub pressure_sensitivity: FfiPressureSensitivity,
+    pub deadzone_dp: f32,
+    pub speed_curve: FfiSpeedCurve,
+}
+
+impl From<FfiJoystickConfig> for JoystickConfig {
+    fn from(value: FfiJoystickConfig) -> Self {
+        Self {
+            diagonal: value.diagonal,
+            pressure_sensitivity: value.pressure_sensitivity.into(),
+            deadzone_dp: value.deadzone_dp,
+            speed_curve: value.speed_curve.into(),
+        }
+    }
+}
+
+/// Active joystick drag output: direction and repeat interval in milliseconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct FfiJoystickSample {
+    pub direction: FfiNavDirection,
+    pub delay_ms: u64,
+}
+
+impl From<JoystickSample> for FfiJoystickSample {
+    fn from(value: JoystickSample) -> Self {
+        Self {
+            direction: value.direction.into(),
+            delay_ms: value.delay_ms,
+        }
+    }
+}
+
+/// 2D pixel offset for joystick HUD rendering.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct FfiOffset {
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Single entry in the clipboard history panel.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiClipItem {
+    pub id: u64,
+    pub text: String,
+    pub pinned: bool,
+}
+
+impl From<&ClipItem> for FfiClipItem {
+    fn from(value: &ClipItem) -> Self {
+        Self {
+            id: value.id,
+            text: value.text.clone(),
+            pinned: value.pinned,
+        }
+    }
+}
+
+/// Thread-safe clipboard history manager exported over UniFFI.
+#[derive(uniffi::Object)]
+pub struct ShantiClipboard {
+    inner: Arc<Mutex<ClipboardHistory>>,
+}
+
+impl ShantiClipboard {
+    fn lock(&self) -> Result<MutexGuard<'_, ClipboardHistory>, ShantiError> {
+        self.inner.lock().map_err(|_| ShantiError::LockPoisoned)
+    }
+}
+
+#[uniffi::export]
+impl ShantiClipboard {
+    #[uniffi::constructor]
+    pub fn new(max_items: u32) -> Self {
+        Self {
+            inner: Arc::new(Mutex::new(ClipboardHistory::new(max_items as usize))),
+        }
+    }
+
+    pub fn add(&self, raw_text: String) -> Result<(), ShantiError> {
+        self.lock()?.add(&raw_text);
+        Ok(())
+    }
+
+    pub fn toggle_pin(&self, id: u64) -> Result<(), ShantiError> {
+        self.lock()?.toggle_pin(id);
+        Ok(())
+    }
+
+    pub fn remove(&self, id: u64) -> Result<(), ShantiError> {
+        self.lock()?.remove(id);
+        Ok(())
+    }
+
+    pub fn clear_unpinned(&self) -> Result<(), ShantiError> {
+        self.lock()?.clear_unpinned();
+        Ok(())
+    }
+
+    pub fn items(&self) -> Result<Vec<FfiClipItem>, ShantiError> {
+        let guard = self.lock()?;
+        Ok(guard.items().iter().map(FfiClipItem::from).collect())
+    }
+}
+
+/// Parse a dictionary JSON payload (grouped object or flat array) into a
+/// trimmed, deduplicated word list preserving file order.
+#[uniffi::export]
+pub fn parse_dictionary_json(json: String) -> Vec<String> {
+    core_parse_dictionary_json(&json)
+}
+
+/// Return the number of Unicode code points in the last extended grapheme
+/// cluster of `text`.
+#[uniffi::export]
+pub fn last_cluster_code_points(text: String) -> u32 {
+    core_last_cluster_code_points(&text)
+}
+
+/// Evaluate a cursor-joystick drag delta from pointer-down.
+#[uniffi::export]
+pub fn evaluate_joystick_drag(
+    dx_px: f32,
+    dy_px: f32,
+    density: f32,
+    pressure: f32,
+    config: FfiJoystickConfig,
+) -> Option<FfiJoystickSample> {
+    core_evaluate_drag(dx_px, dy_px, density, pressure, config.into()).map(FfiJoystickSample::from)
+}
+
+/// Map a normalized tap coordinate inside the Inverted-T cluster to a direction.
+#[uniffi::export]
+pub fn joystick_tap_zone(rel_x: f32, rel_y: f32) -> FfiNavDirection {
+    core_tap_zone(rel_x, rel_y).into()
+}
+
+/// Clamp a raw drag offset to a circular puck radius for HUD rendering.
+#[uniffi::export]
+pub fn clamped_puck_offset(dx_px: f32, dy_px: f32, max_radius_px: f32) -> FfiOffset {
+    let (x, y) = core_clamped_puck_offset(dx_px, dy_px, max_radius_px);
+    FfiOffset { x, y }
 }
 
 #[cfg(test)]
@@ -324,5 +555,42 @@ mod tests {
         );
         eng.save_settings().unwrap();
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn ffi_dictionary_grapheme_joystick_and_clipboard() {
+        assert_eq!(
+            parse_dictionary_json(r#"{"d":["দ","দু"],"k":["ক","দু"]}"#.to_string()),
+            vec!["দ", "দু", "ক"]
+        );
+        assert_eq!(last_cluster_code_points("কি".to_string()), 2);
+        assert_eq!(last_cluster_code_points("a\u{1F600}".to_string()), 1);
+
+        let cfg = FfiJoystickConfig {
+            diagonal: true,
+            pressure_sensitivity: FfiPressureSensitivity::Medium,
+            deadzone_dp: 10.0,
+            speed_curve: FfiSpeedCurve::Balanced,
+        };
+        assert_eq!(evaluate_joystick_drag(5.0, 0.0, 1.0, 0.5, cfg), None);
+        let sample = evaluate_joystick_drag(25.0, 0.0, 1.0, 0.5, cfg).unwrap();
+        assert_eq!(sample.direction, FfiNavDirection::Right);
+        assert_eq!(sample.delay_ms, 130);
+        assert_eq!(joystick_tap_zone(0.15, 0.5), FfiNavDirection::Left);
+        let offset = clamped_puck_offset(100.0, 0.0, 22.0);
+        assert!((offset.x - 22.0).abs() < 0.01);
+        assert!(offset.y.abs() < 0.01);
+
+        let cb = ShantiClipboard::new(2);
+        cb.add("one".to_string()).unwrap();
+        let one_id = cb.items().unwrap()[0].id;
+        cb.toggle_pin(one_id).unwrap();
+        cb.add("two".to_string()).unwrap();
+        cb.add("three".to_string()).unwrap();
+        let items = cb.items().unwrap();
+        assert_eq!(items.len(), 2);
+        assert!(items.iter().any(|i| i.text == "one" && i.pinned));
+        cb.clear_unpinned().unwrap();
+        assert_eq!(cb.items().unwrap().len(), 1);
     }
 }

@@ -744,6 +744,34 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -759,13 +787,37 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_shanti_uniffi_checksum_method_shantiengine_commit_composing(
+    fun uniffi_shanti_uniffi_checksum_func_clamped_puck_offset(
+): Short
+fun uniffi_shanti_uniffi_checksum_func_evaluate_joystick_drag(
+): Short
+fun uniffi_shanti_uniffi_checksum_func_joystick_tap_zone(
+): Short
+fun uniffi_shanti_uniffi_checksum_func_last_cluster_code_points(
+): Short
+fun uniffi_shanti_uniffi_checksum_func_parse_dictionary_json(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shanticlipboard_add(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shanticlipboard_clear_unpinned(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shanticlipboard_items(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shanticlipboard_remove(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shanticlipboard_toggle_pin(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shantiengine_commit_composing(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_get_setting(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_key_down(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_layout_output(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_arabic_dictionary_json(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_dictionary_json(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_layout(
 ): Short
@@ -784,6 +836,8 @@ fun uniffi_shanti_uniffi_checksum_method_shantiengine_set_setting(
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_state(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_switch_layout(
+): Short
+fun uniffi_shanti_uniffi_checksum_constructor_shanticlipboard_new(
 ): Short
 fun uniffi_shanti_uniffi_checksum_constructor_shantiengine_new(
 ): Short
@@ -836,7 +890,23 @@ internal interface UniffiLib : Library {
     }
 
     // FFI functions
-    fun uniffi_shanti_uniffi_fn_clone_shantiengine(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_shanti_uniffi_fn_clone_shanticlipboard(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_shanti_uniffi_fn_free_shanticlipboard(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_constructor_shanticlipboard_new(`maxItems`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_shanti_uniffi_fn_method_shanticlipboard_add(`ptr`: Pointer,`rawText`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_method_shanticlipboard_clear_unpinned(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_method_shanticlipboard_items(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_shanti_uniffi_fn_method_shanticlipboard_remove(`ptr`: Pointer,`id`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_method_shanticlipboard_toggle_pin(`ptr`: Pointer,`id`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_clone_shantiengine(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_shanti_uniffi_fn_free_shantiengine(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -850,6 +920,10 @@ fun uniffi_shanti_uniffi_fn_method_shantiengine_key_down(`ptr`: Pointer,`key`: R
 ): RustBuffer.ByValue
 fun uniffi_shanti_uniffi_fn_method_shantiengine_layout_output(`ptr`: Pointer,`layoutName`: RustBuffer.ByValue,`keyName`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_shanti_uniffi_fn_method_shantiengine_load_arabic_dictionary_json(`ptr`: Pointer,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_shanti_uniffi_fn_method_shantiengine_load_dictionary_json(`ptr`: Pointer,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_shanti_uniffi_fn_method_shantiengine_load_layout(`ptr`: Pointer,`name`: RustBuffer.ByValue,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_shanti_uniffi_fn_method_shantiengine_reset_composing(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -868,6 +942,16 @@ fun uniffi_shanti_uniffi_fn_method_shantiengine_state(`ptr`: Pointer,uniffi_out_
 ): RustBuffer.ByValue
 fun uniffi_shanti_uniffi_fn_method_shantiengine_switch_layout(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_shanti_uniffi_fn_func_clamped_puck_offset(`dxPx`: Float,`dyPx`: Float,`maxRadiusPx`: Float,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_shanti_uniffi_fn_func_evaluate_joystick_drag(`dxPx`: Float,`dyPx`: Float,`density`: Float,`pressure`: Float,`config`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_shanti_uniffi_fn_func_joystick_tap_zone(`relX`: Float,`relY`: Float,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_shanti_uniffi_fn_func_last_cluster_code_points(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Int
+fun uniffi_shanti_uniffi_fn_func_parse_dictionary_json(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun ffi_shanti_uniffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_shanti_uniffi_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -994,6 +1078,36 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_shanti_uniffi_checksum_func_clamped_puck_offset() != 43888.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_func_evaluate_joystick_drag() != 52157.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_func_joystick_tap_zone() != 15764.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_func_last_cluster_code_points() != 11778.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_func_parse_dictionary_json() != 27495.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shanticlipboard_add() != 23104.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shanticlipboard_clear_unpinned() != 58691.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shanticlipboard_items() != 54842.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shanticlipboard_remove() != 23984.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shanticlipboard_toggle_pin() != 46067.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_commit_composing() != 37047.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1004,6 +1118,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_layout_output() != 2443.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_load_arabic_dictionary_json() != 35767.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_load_dictionary_json() != 49643.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_load_layout() != 59808.toShort()) {
@@ -1031,6 +1151,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_switch_layout() != 55791.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_constructor_shanticlipboard_new() != 19462.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_constructor_shantiengine_new() != 61721.toShort()) {
@@ -1205,6 +1328,75 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 /**
  * @suppress
  */
+public object FfiConverterULong: FfiConverter<ULong, Long> {
+    override fun lift(value: Long): ULong {
+        return value.toULong()
+    }
+
+    override fun read(buf: ByteBuffer): ULong {
+        return lift(buf.getLong())
+    }
+
+    override fun lower(value: ULong): Long {
+        return value.toLong()
+    }
+
+    override fun allocationSize(value: ULong) = 8UL
+
+    override fun write(value: ULong, buf: ByteBuffer) {
+        buf.putLong(value.toLong())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterFloat: FfiConverter<Float, Float> {
+    override fun lift(value: Float): Float {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Float {
+        return buf.getFloat()
+    }
+
+    override fun lower(value: Float): Float {
+        return value
+    }
+
+    override fun allocationSize(value: Float) = 4UL
+
+    override fun write(value: Float, buf: ByteBuffer) {
+        buf.putFloat(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
+    override fun lift(value: Byte): Boolean {
+        return value.toInt() != 0
+    }
+
+    override fun read(buf: ByteBuffer): Boolean {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: Boolean): Byte {
+        return if (value) 1.toByte() else 0.toByte()
+    }
+
+    override fun allocationSize(value: Boolean) = 1UL
+
+    override fun write(value: Boolean, buf: ByteBuffer) {
+        buf.put(lower(value))
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // Note: we don't inherit from FfiConverterRustBuffer, because we use a
     // special encoding when lowering/lifting.  We can use `RustBuffer.len` to
@@ -1359,6 +1551,312 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 
 
 /**
+ * Thread-safe clipboard history manager exported over UniFFI.
+ */
+public interface ShantiClipboardInterface {
+    
+    fun `add`(`rawText`: kotlin.String)
+    
+    fun `clearUnpinned`()
+    
+    fun `items`(): List<FfiClipItem>
+    
+    fun `remove`(`id`: kotlin.ULong)
+    
+    fun `togglePin`(`id`: kotlin.ULong)
+    
+    companion object
+}
+
+/**
+ * Thread-safe clipboard history manager exported over UniFFI.
+ */
+open class ShantiClipboard: Disposable, AutoCloseable, ShantiClipboardInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`maxItems`: kotlin.UInt) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_constructor_shanticlipboard_new(
+        FfiConverterUInt.lower(`maxItems`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_free_shanticlipboard(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_clone_shanticlipboard(pointer!!, status)
+        }
+    }
+
+    
+    @Throws(ShantiException::class)override fun `add`(`rawText`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shanticlipboard_add(
+        it, FfiConverterString.lower(`rawText`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(ShantiException::class)override fun `clearUnpinned`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shanticlipboard_clear_unpinned(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    @Throws(ShantiException::class)override fun `items`(): List<FfiClipItem> {
+            return FfiConverterSequenceTypeFfiClipItem.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shanticlipboard_items(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(ShantiException::class)override fun `remove`(`id`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shanticlipboard_remove(
+        it, FfiConverterULong.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(ShantiException::class)override fun `togglePin`(`id`: kotlin.ULong)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shanticlipboard_toggle_pin(
+        it, FfiConverterULong.lower(`id`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeShantiClipboard: FfiConverter<ShantiClipboard, Pointer> {
+
+    override fun lower(value: ShantiClipboard): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): ShantiClipboard {
+        return ShantiClipboard(value)
+    }
+
+    override fun read(buf: ByteBuffer): ShantiClipboard {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: ShantiClipboard) = 8UL
+
+    override fun write(value: ShantiClipboard, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * Thread-safe handle to the Shanti input engine.
  */
 public interface ShantiEngineInterface {
@@ -1370,6 +1868,10 @@ public interface ShantiEngineInterface {
     fun `keyDown`(`key`: FfiVirtualKey): FfiKeyResult
     
     fun `layoutOutput`(`layoutName`: kotlin.String, `keyName`: kotlin.String, `mode`: FfiKeyMode): kotlin.String?
+    
+    fun `loadArabicDictionaryJson`(`json`: kotlin.String)
+    
+    fun `loadDictionaryJson`(`json`: kotlin.String)
     
     fun `loadLayout`(`name`: kotlin.String, `json`: kotlin.String)
     
@@ -1534,6 +2036,30 @@ open class ShantiEngine: Disposable, AutoCloseable, ShantiEngineInterface
     }
     )
     }
+    
+
+    
+    @Throws(ShantiException::class)override fun `loadArabicDictionaryJson`(`json`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shantiengine_load_arabic_dictionary_json(
+        it, FfiConverterString.lower(`json`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(ShantiException::class)override fun `loadDictionaryJson`(`json`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shantiengine_load_dictionary_json(
+        it, FfiConverterString.lower(`json`),_status)
+}
+    }
+    
     
 
     
@@ -1719,6 +2245,45 @@ public object FfiConverterTypeFfiCandidate: FfiConverterRustBuffer<FfiCandidate>
 
 
 /**
+ * Single entry in the clipboard history panel.
+ */
+data class FfiClipItem (
+    var `id`: kotlin.ULong, 
+    var `text`: kotlin.String, 
+    var `pinned`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiClipItem: FfiConverterRustBuffer<FfiClipItem> {
+    override fun read(buf: ByteBuffer): FfiClipItem {
+        return FfiClipItem(
+            FfiConverterULong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiClipItem) = (
+            FfiConverterULong.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterBoolean.allocationSize(value.`pinned`)
+    )
+
+    override fun write(value: FfiClipItem, buf: ByteBuffer) {
+            FfiConverterULong.write(value.`id`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterBoolean.write(value.`pinned`, buf)
+    }
+}
+
+
+
+/**
  * Snapshot of the current engine state.
  */
 data class FfiEngineState (
@@ -1756,6 +2321,119 @@ public object FfiConverterTypeFfiEngineState: FfiConverterRustBuffer<FfiEngineSt
             FfiConverterString.write(value.`composing`, buf)
             FfiConverterSequenceTypeFfiCandidate.write(value.`candidates`, buf)
             FfiConverterUInt.write(value.`cursorPos`, buf)
+    }
+}
+
+
+
+/**
+ * User-configurable cursor joystick behavior.
+ */
+data class FfiJoystickConfig (
+    var `diagonal`: kotlin.Boolean, 
+    var `pressureSensitivity`: FfiPressureSensitivity, 
+    var `deadzoneDp`: kotlin.Float, 
+    var `speedCurve`: FfiSpeedCurve
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiJoystickConfig: FfiConverterRustBuffer<FfiJoystickConfig> {
+    override fun read(buf: ByteBuffer): FfiJoystickConfig {
+        return FfiJoystickConfig(
+            FfiConverterBoolean.read(buf),
+            FfiConverterTypeFfiPressureSensitivity.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterTypeFfiSpeedCurve.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiJoystickConfig) = (
+            FfiConverterBoolean.allocationSize(value.`diagonal`) +
+            FfiConverterTypeFfiPressureSensitivity.allocationSize(value.`pressureSensitivity`) +
+            FfiConverterFloat.allocationSize(value.`deadzoneDp`) +
+            FfiConverterTypeFfiSpeedCurve.allocationSize(value.`speedCurve`)
+    )
+
+    override fun write(value: FfiJoystickConfig, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`diagonal`, buf)
+            FfiConverterTypeFfiPressureSensitivity.write(value.`pressureSensitivity`, buf)
+            FfiConverterFloat.write(value.`deadzoneDp`, buf)
+            FfiConverterTypeFfiSpeedCurve.write(value.`speedCurve`, buf)
+    }
+}
+
+
+
+/**
+ * Active joystick drag output: direction and repeat interval in milliseconds.
+ */
+data class FfiJoystickSample (
+    var `direction`: FfiNavDirection, 
+    var `delayMs`: kotlin.ULong
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiJoystickSample: FfiConverterRustBuffer<FfiJoystickSample> {
+    override fun read(buf: ByteBuffer): FfiJoystickSample {
+        return FfiJoystickSample(
+            FfiConverterTypeFfiNavDirection.read(buf),
+            FfiConverterULong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiJoystickSample) = (
+            FfiConverterTypeFfiNavDirection.allocationSize(value.`direction`) +
+            FfiConverterULong.allocationSize(value.`delayMs`)
+    )
+
+    override fun write(value: FfiJoystickSample, buf: ByteBuffer) {
+            FfiConverterTypeFfiNavDirection.write(value.`direction`, buf)
+            FfiConverterULong.write(value.`delayMs`, buf)
+    }
+}
+
+
+
+/**
+ * 2D pixel offset for joystick HUD rendering.
+ */
+data class FfiOffset (
+    var `x`: kotlin.Float, 
+    var `y`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiOffset: FfiConverterRustBuffer<FfiOffset> {
+    override fun read(buf: ByteBuffer): FfiOffset {
+        return FfiOffset(
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FfiOffset) = (
+            FfiConverterFloat.allocationSize(value.`x`) +
+            FfiConverterFloat.allocationSize(value.`y`)
+    )
+
+    override fun write(value: FfiOffset, buf: ByteBuffer) {
+            FfiConverterFloat.write(value.`x`, buf)
+            FfiConverterFloat.write(value.`y`, buf)
     }
 }
 
@@ -1888,6 +2566,114 @@ public object FfiConverterTypeFfiKeyResult : FfiConverterRustBuffer<FfiKeyResult
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Cursor navigation direction emitted by the Inverted-T arrow cluster.
+ */
+
+enum class FfiNavDirection {
+    
+    LEFT,
+    RIGHT,
+    UP,
+    DOWN,
+    UP_LEFT,
+    UP_RIGHT,
+    DOWN_LEFT,
+    DOWN_RIGHT;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiNavDirection: FfiConverterRustBuffer<FfiNavDirection> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiNavDirection.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiNavDirection) = 4UL
+
+    override fun write(value: FfiNavDirection, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * How strongly touch pressure modulates cursor repeat speed.
+ */
+
+enum class FfiPressureSensitivity {
+    
+    OFF,
+    LOW,
+    MEDIUM,
+    HIGH;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiPressureSensitivity: FfiConverterRustBuffer<FfiPressureSensitivity> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiPressureSensitivity.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiPressureSensitivity) = 4UL
+
+    override fun write(value: FfiPressureSensitivity, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Overall cursor repeat speed curve for joystick dragging.
+ */
+
+enum class FfiSpeedCurve {
+    
+    GENTLE,
+    BALANCED,
+    FAST;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFfiSpeedCurve: FfiConverterRustBuffer<FfiSpeedCurve> {
+    override fun read(buf: ByteBuffer) = try {
+        FfiSpeedCurve.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: FfiSpeedCurve) = 4UL
+
+    override fun write(value: FfiSpeedCurve, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -2103,6 +2889,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeFfiJoystickSample: FfiConverterRustBuffer<FfiJoystickSample?> {
+    override fun read(buf: ByteBuffer): FfiJoystickSample? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeFfiJoystickSample.read(buf)
+    }
+
+    override fun allocationSize(value: FfiJoystickSample?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeFfiJoystickSample.allocationSize(value)
+        }
+    }
+
+    override fun write(value: FfiJoystickSample?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeFfiJoystickSample.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
     override fun read(buf: ByteBuffer): List<kotlin.String> {
         val len = buf.getInt()
@@ -2152,4 +2970,94 @@ public object FfiConverterSequenceTypeFfiCandidate: FfiConverterRustBuffer<List<
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeFfiClipItem: FfiConverterRustBuffer<List<FfiClipItem>> {
+    override fun read(buf: ByteBuffer): List<FfiClipItem> {
+        val len = buf.getInt()
+        return List<FfiClipItem>(len) {
+            FfiConverterTypeFfiClipItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<FfiClipItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeFfiClipItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<FfiClipItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeFfiClipItem.write(it, buf)
+        }
+    }
+}
+        /**
+         * Clamp a raw drag offset to a circular puck radius for HUD rendering.
+         */ fun `clampedPuckOffset`(`dxPx`: kotlin.Float, `dyPx`: kotlin.Float, `maxRadiusPx`: kotlin.Float): FfiOffset {
+            return FfiConverterTypeFfiOffset.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_func_clamped_puck_offset(
+        FfiConverterFloat.lower(`dxPx`),FfiConverterFloat.lower(`dyPx`),FfiConverterFloat.lower(`maxRadiusPx`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Evaluate a cursor-joystick drag delta from pointer-down.
+         */ fun `evaluateJoystickDrag`(`dxPx`: kotlin.Float, `dyPx`: kotlin.Float, `density`: kotlin.Float, `pressure`: kotlin.Float, `config`: FfiJoystickConfig): FfiJoystickSample? {
+            return FfiConverterOptionalTypeFfiJoystickSample.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_func_evaluate_joystick_drag(
+        FfiConverterFloat.lower(`dxPx`),FfiConverterFloat.lower(`dyPx`),FfiConverterFloat.lower(`density`),FfiConverterFloat.lower(`pressure`),FfiConverterTypeFfiJoystickConfig.lower(`config`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Map a normalized tap coordinate inside the Inverted-T cluster to a direction.
+         */ fun `joystickTapZone`(`relX`: kotlin.Float, `relY`: kotlin.Float): FfiNavDirection {
+            return FfiConverterTypeFfiNavDirection.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_func_joystick_tap_zone(
+        FfiConverterFloat.lower(`relX`),FfiConverterFloat.lower(`relY`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Return the number of Unicode code points in the last extended grapheme
+         * cluster of `text`.
+         */ fun `lastClusterCodePoints`(`text`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_func_last_cluster_code_points(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a dictionary JSON payload (grouped object or flat array) into a
+         * trimmed, deduplicated word list preserving file order.
+         */ fun `parseDictionaryJson`(`json`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_func_parse_dictionary_json(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
 

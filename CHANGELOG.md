@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- Pure-Rust `shanti-core` modules for `dictionary` (grouped/flat dictionary JSON parsing and deduplication), `grapheme` (UAX #29 extended grapheme cluster code-point counting via `unicode-segmentation`), `joystick` (8-way cursor joystick geometry, speed curves, and pressure scaling), and `clipboard` (deduped, pin-preserving, capped `ClipboardHistory`)
+- UniFFI exports in `shanti-uniffi` for the ported modules (`parse_dictionary_json`, `last_cluster_code_points`, `evaluate_joystick_drag`, `joystick_tap_zone`, `clamped_puck_offset`, `ShantiClipboard`) plus `ShantiEngine.load_dictionary_json` and `ShantiEngine.load_arabic_dictionary_json`
 - `EnabledLayouts` and Manage Layouts dialog in Settings (Bangla, English, Arabic; defaults to Avro Phonetic, Probhat, and English QWERTY with min-1-enabled guardrail); Spacebar swipe cycling filters to enabled layouts only
 - Arabic Phonetic (`kyo`) 5-row keyboard layout (`DefaultLayouts.phoneticKyo()`) with normal/Shift Arabic sub-legends, `Arabic_Standard` fixed layout wiring, `arabic_dictionary.json` loading via `JniBridge.setArabicDictionary`, and custom Arabic/Kyo `.json` support in Settings layout installer (`T25`)
 - `LayoutCredits` attribution registry for all 10 bundled layouts, dictionaries, and `kalpurush.ttf`; active layout credits footer in `LayoutPreviewDialog` (`T24`); scrollable About, Credits, Licenses, and Offline Privacy dialog in `ShantiSettingsActivity`

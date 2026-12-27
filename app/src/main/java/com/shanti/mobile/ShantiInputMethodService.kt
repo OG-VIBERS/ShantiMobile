@@ -3,6 +3,7 @@ package com.shanti.mobile
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.speech.RecognizerIntent
@@ -40,23 +41,38 @@ class ShantiInputMethodService : InputMethodService() {
     private lateinit var candidatesView: CandidatesView
     private lateinit var emojiPanelView: EmojiPanelView
     private lateinit var clipboardPanelView: ClipboardPanelView
+    private lateinit var whisperVoiceSheetView: WhisperVoiceSheetView
     private lateinit var inlineClipboardBtn: ImageButton
+    private lateinit var inlineMicBtn: ImageButton
     private lateinit var clipboardManager: ClipboardManager
+    private lateinit var whisperModelManager: WhisperModelManager
+    private lateinit var whisperAudioRecorder: WhisperAudioRecorder
     private val clipboardHistory = ClipboardHistory()
+    private val hardwareKeyboardController = HardwareKeyboardController()
     private var activePanel = ImePanel.KEYBOARD
 
     private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
         captureCurrentClip()
     }
 
-    private enum class ImePanel { KEYBOARD, EMOJI, CLIPBOARD }
+    private enum class ImePanel { KEYBOARD, EMOJI, CLIPBOARD, VOICE }
 
     private var colorOnSurface = 0xFF1D1B20.toInt()
     private var colorPrimaryContainer = 0xFFEADDFF.toInt()
     private var colorOnPrimaryContainer = 0xFF21005D.toInt()
 
     private var currentEditorInfo: EditorInfo? = null
+    private var currentCandidates: List<String> = emptyList()
+    private var selectedCandidateIndex = -1
     private var showCandidateWindow = true
+    private var showSoftWithHardKb = false
+    private var hardKbSoftToggledOpen = false
+    private var isEnglishActive = false
+    private var numberPadBangla = false
+    private var voiceEngine = WhisperEngine.WHISPER_OFFLINE
+    private var preferredWhisperModel = WhisperModel.SMALL
+    private var whisperLanguage = WhisperLanguage.BN
+    private var whisperAutoStop = true
     private var cachedSubtypeExtra: String? = null
     private var isShifted = false
     private var isCapsLock = false
@@ -68,6 +84,8 @@ class ShantiInputMethodService : InputMethodService() {
         jniBridge = JniBridge.init(this)
         jniBridge.initEngine(filesDir.toString())
         layoutManager = LayoutManager.init(this)
+        whisperModelManager = WhisperModelManager(noBackupFilesDir)
+        whisperAudioRecorder = WhisperAudioRecorder(this)
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboardManager.addPrimaryClipChangedListener(clipChangedListener)
         captureCurrentClip()
@@ -167,23 +185,43 @@ class ShantiInputMethodService : InputMethodService() {
             setOnClickListener { togglePanel(ImePanel.CLIPBOARD) }
         }
 
-        val inlineMicBtn = ImageButton(themed).apply {
+        inlineMicBtn = ImageButton(themed).apply {
             setImageResource(R.drawable.ic_mic)
             setColorFilter(colorOnSurface)
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             contentDescription = "Voice typing"
             layoutParams = LinearLayout.LayoutParams(
-                (36f * density).toInt(),
+                (34f * density).toInt(),
+                (40f * density).toInt(),
+            )
+            setOnClickListener {
+                if (voiceEngine == WhisperEngine.WHISPER_OFFLINE) {
+                    togglePanel(ImePanel.VOICE)
+                } else {
+                    launchVoiceInput()
+                }
+            }
+        }
+
+        val inlineSettingsBtn = ImageButton(themed).apply {
+            setImageResource(R.drawable.ic_settings)
+            setColorFilter(colorOnSurface)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            contentDescription = "Keyboard settings"
+            layoutParams = LinearLayout.LayoutParams(
+                (34f * density).toInt(),
                 (40f * density).toInt(),
             ).apply { marginEnd = (2f * density).toInt() }
-            setOnClickListener { launchVoiceInput() }
+            setOnClickListener { openSettings() }
         }
 
         topBar.addView(candidatesView)
         topBar.addView(divider)
         topBar.addView(inlineClipboardBtn)
         topBar.addView(inlineMicBtn)
+        topBar.addView(inlineSettingsBtn)
 
         keyboardView = KeyboardView(themed, null).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -221,6 +259,7 @@ class ShantiInputMethodService : InputMethodService() {
             visibility = View.GONE
             setCallbacks(
                 onSelect = { emoji -> handleTextInput(emoji) },
+                onBackspace = { handleBackspace() },
                 onClose = { showPanel(ImePanel.KEYBOARD) },
             )
         }
@@ -248,14 +287,42 @@ class ShantiInputMethodService : InputMethodService() {
             )
         }
 
+        whisperVoiceSheetView = WhisperVoiceSheetView(themed).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                panelHeightPx,
+            )
+            visibility = View.GONE
+            setCallbacks(
+                onToggleRecord = { toggleWhisperRecording() },
+                onCycleLanguage = { cycleWhisperLanguage() },
+                onCancel = { cancelWhisperVoice() },
+                onInsert = { text ->
+                    handleTextInput(text)
+                    showPanel(ImePanel.KEYBOARD)
+                },
+                onOpenModels = { openSettings() },
+            )
+        }
+
         container.addView(topBar)
         container.addView(keyboardView)
         container.addView(emojiPanelView)
         container.addView(clipboardPanelView)
+        container.addView(whisperVoiceSheetView)
         return container
     }
 
     override fun onCreateCandidatesView(): View? = null
+
+    override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        currentEditorInfo = attribute
+        hardwareKeyboardController.reset()
+        jniBridge.setInputConnection(currentInputConnection)
+        applyPreferences()
+        applySubtypeOrSavedLayout()
+    }
 
     override fun onStartInputView(editorInfo: EditorInfo, restarting: Boolean) {
         super.onStartInputView(editorInfo, restarting)
@@ -281,9 +348,9 @@ class ShantiInputMethodService : InputMethodService() {
         keyboardView.setNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER)
 
         jniBridge.setInputConnection(currentInputConnection)
+        applyPreferences()
         showPanel(ImePanel.KEYBOARD)
         resetModifiers()
-        applyPreferences()
         applySubtypeOrSavedLayout()
         updateCandidates()
     }
@@ -325,8 +392,14 @@ class ShantiInputMethodService : InputMethodService() {
 
     override fun onFinishInput() {
         super.onFinishInput()
+        hardwareKeyboardController.reset()
+        if (::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()) {
+            whisperAudioRecorder.stop()
+        }
         jniBridge.finishComposing()
         jniBridge.clearComposing()
+        currentCandidates = emptyList()
+        selectedCandidateIndex = -1
         if (::candidatesView.isInitialized) {
             candidatesView.clear()
         }
@@ -335,12 +408,49 @@ class ShantiInputMethodService : InputMethodService() {
     private fun applyPreferences() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         showCandidateWindow = prefs.getBoolean("show_candidate_window", true)
+        showSoftWithHardKb = prefs.getBoolean("show_soft_with_hard_kb", false)
+        numberPadBangla = prefs.getBoolean("number_pad", false)
+
+        voiceEngine = WhisperEngine.fromId(
+            prefs.getString("voice_engine", WhisperEngine.WHISPER_OFFLINE.id),
+        )
+        preferredWhisperModel = WhisperModel.fromId(
+            prefs.getString("whisper_model", WhisperModel.SMALL.id),
+        ) ?: WhisperModel.SMALL
+        whisperLanguage = WhisperLanguage.fromCode(
+            prefs.getString("whisper_language", WhisperLanguage.BN.code),
+        )
+        whisperAutoStop = prefs.getBoolean("whisper_auto_stop", true)
+
         val orientation = if (prefs.getString("candidate_orientation", "horizontal") == "vertical") {
             CandidatesView.Orientation.VERTICAL
         } else {
             CandidatesView.Orientation.HORIZONTAL
         }
-        candidatesView.setOrientation(orientation)
+        if (::candidatesView.isInitialized) {
+            candidatesView.setOrientation(orientation)
+        }
+
+        val joystickConfig = JoystickConfig(
+            diagonal = prefs.getBoolean("joystick_diagonal", true),
+            pressureSensitivity = when (prefs.getString("joystick_pressure_sensitivity", "medium")) {
+                "off" -> PressureSensitivity.OFF
+                "low" -> PressureSensitivity.LOW
+                "high" -> PressureSensitivity.HIGH
+                else -> PressureSensitivity.MEDIUM
+            },
+            deadzoneDp = prefs.getString("joystick_deadzone", "10")
+                ?.toFloatOrNull()
+                ?: JoystickNav.DEADZONE_DP,
+            speedCurve = when (prefs.getString("joystick_speed", "balanced")) {
+                "gentle" -> SpeedCurve.GENTLE
+                "fast" -> SpeedCurve.FAST
+                else -> SpeedCurve.BALANCED
+            },
+        )
+        if (::keyboardView.isInitialized) {
+            keyboardView.setJoystickConfig(joystickConfig)
+        }
     }
 
     /**
@@ -354,19 +464,25 @@ class ShantiInputMethodService : InputMethodService() {
     private fun applySubtypeOrSavedLayout(extraOverride: String? = null) {
         val extra = extraOverride ?: currentSubtypeExtra()
         if (SubtypeMapping.isEnglish(extra)) {
+            isEnglishActive = true
             jniBridge.finishComposing()
             jniBridge.clearComposing()
-            candidatesView.clear()
-            keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
+            currentCandidates = emptyList()
+            selectedCandidateIndex = -1
+            if (::candidatesView.isInitialized) candidatesView.clear()
+            if (::keyboardView.isInitialized) keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
             return
         }
 
+        isEnglishActive = false
         val mapped = SubtypeMapping.layoutFor(extra)
         val saved = PreferenceManager.getDefaultSharedPreferences(this)
             .getString("layout", "avrophonetic") ?: "avrophonetic"
         val id = mapped ?: saved
         layoutManager.select(id, persist = mapped != null)
-        keyboardView.setLayout(layoutManager.buildKeyboardLayout(layoutManager.currentLayout))
+        if (::keyboardView.isInitialized) {
+            keyboardView.setLayout(layoutManager.buildKeyboardLayout(layoutManager.currentLayout))
+        }
     }
 
     private fun currentSubtypeExtra(): String? {
@@ -471,21 +587,46 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun showPanel(panel: ImePanel) {
+        val previous = activePanel
         activePanel = panel
+        if (previous == ImePanel.VOICE && panel != ImePanel.VOICE &&
+            ::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()
+        ) {
+            whisperAudioRecorder.stop()
+            if (::whisperVoiceSheetView.isInitialized) {
+                whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+            }
+        }
         if (!::keyboardView.isInitialized) return
         if (panel == ImePanel.CLIPBOARD) {
             captureCurrentClip()
             clipboardPanelView.render(clipboardHistory.items())
         }
-        keyboardView.visibility = if (panel == ImePanel.KEYBOARD) View.VISIBLE else View.GONE
+        if (panel == ImePanel.VOICE) {
+            refreshWhisperSheet()
+        }
+        val showKeyboard = panel == ImePanel.KEYBOARD &&
+            (!isHardKeyboardConnected() || showSoftWithHardKb || hardKbSoftToggledOpen)
+        keyboardView.visibility = if (showKeyboard) View.VISIBLE else View.GONE
         emojiPanelView.visibility = if (panel == ImePanel.EMOJI) View.VISIBLE else View.GONE
         clipboardPanelView.visibility = if (panel == ImePanel.CLIPBOARD) View.VISIBLE else View.GONE
+        whisperVoiceSheetView.visibility = if (panel == ImePanel.VOICE) View.VISIBLE else View.GONE
         if (::inlineClipboardBtn.isInitialized) {
             val active = panel == ImePanel.CLIPBOARD
             inlineClipboardBtn.setBackgroundColor(
                 if (active) colorPrimaryContainer else android.graphics.Color.TRANSPARENT,
             )
             inlineClipboardBtn.setColorFilter(if (active) colorOnPrimaryContainer else colorOnSurface)
+        }
+        if (::inlineMicBtn.isInitialized) {
+            val active = panel == ImePanel.VOICE
+            inlineMicBtn.setBackgroundColor(
+                if (active) colorPrimaryContainer else android.graphics.Color.TRANSPARENT,
+            )
+            inlineMicBtn.setColorFilter(if (active) colorOnPrimaryContainer else colorOnSurface)
+        }
+        if (isHardKeyboardConnected()) {
+            updateInputViewShown()
         }
     }
 
@@ -494,6 +635,13 @@ class ShantiInputMethodService : InputMethodService() {
         if (clip.itemCount <= 0) return
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         if (text.isNotBlank()) clipboardHistory.add(text)
+    }
+
+    private fun openSettings() {
+        val intent = Intent(this, ShantiSettingsActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
     }
 
     /** Switch to the system voice input IME if enabled, else open recognizer picker. */
@@ -515,6 +663,89 @@ class ShantiInputMethodService : InputMethodService() {
         }
     }
 
+    private fun refreshWhisperSheet() {
+        if (!::whisperVoiceSheetView.isInitialized) return
+        val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
+        val badgeModel = WhisperModel.fromFileName(modelFile?.name) ?: preferredWhisperModel
+        val badgeSuffix = if (modelFile != null) "Offline" else "No model"
+        whisperVoiceSheetView.setModelBadge("${badgeModel.badgeLabel} · $badgeSuffix")
+        whisperVoiceSheetView.setLanguage(whisperLanguage)
+        if (!whisperAudioRecorder.isRecording()) {
+            whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+        }
+    }
+
+    private fun toggleWhisperRecording() {
+        if (whisperAudioRecorder.isRecording()) {
+            stopWhisperRecording()
+            return
+        }
+        if (!whisperAudioRecorder.hasPermission()) {
+            whisperVoiceSheetView.setState(
+                WhisperVoiceSheetView.VoiceState.ERROR,
+                "Grant Microphone permission in Settings",
+            )
+            return
+        }
+        val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
+        if (modelFile == null) {
+            whisperVoiceSheetView.setState(
+                WhisperVoiceSheetView.VoiceState.ERROR,
+                "No offline model installed — tap Models",
+            )
+            return
+        }
+        val started = whisperAudioRecorder.start(
+            onAmplitude = { rms -> whisperVoiceSheetView.updateAmplitude(rms) },
+            silenceAutoStopMs = if (whisperAutoStop) 1800L else 0L,
+            onSilenceAutoStop = {
+                whisperVoiceSheetView.post { stopWhisperRecording() }
+            },
+            onError = { err ->
+                whisperVoiceSheetView.post {
+                    whisperVoiceSheetView.setState(
+                        WhisperVoiceSheetView.VoiceState.ERROR,
+                        err.message ?: "Voice input unavailable",
+                    )
+                }
+            },
+        )
+        if (started) {
+            whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.LISTENING)
+        }
+    }
+
+    private fun stopWhisperRecording() {
+        val samples = whisperAudioRecorder.stop()
+        if (samples.isEmpty()) {
+            whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+            return
+        }
+        val durationSec = samples.size.toFloat() / WhisperAudioRecorder.SAMPLE_RATE_HZ
+        whisperVoiceSheetView.setState(
+            WhisperVoiceSheetView.VoiceState.IDLE,
+            String.format("Captured %.1fs audio", durationSec),
+        )
+    }
+
+    private fun cycleWhisperLanguage() {
+        whisperLanguage = whisperLanguage.next()
+        whisperVoiceSheetView.setLanguage(whisperLanguage)
+        PreferenceManager.getDefaultSharedPreferences(this)
+            .edit()
+            .putString("whisper_language", whisperLanguage.code)
+            .apply()
+    }
+
+    private fun cancelWhisperVoice() {
+        if (whisperAudioRecorder.isRecording()) {
+            whisperAudioRecorder.stop()
+        }
+        whisperVoiceSheetView.setTranscript("")
+        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+        showPanel(ImePanel.KEYBOARD)
+    }
+
     private fun navigateCursor(direction: NavDirection) {
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
@@ -522,14 +753,21 @@ class ShantiInputMethodService : InputMethodService() {
             candidatesView.clear()
             updateCandidates()
         }
-        val keyCode = when (direction) {
-            NavDirection.LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
-            NavDirection.RIGHT -> KeyEvent.KEYCODE_DPAD_RIGHT
-            NavDirection.UP -> KeyEvent.KEYCODE_DPAD_UP
-            NavDirection.DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
+        val ic = currentInputConnection ?: return
+        val codes = when (direction) {
+            NavDirection.LEFT -> listOf(KeyEvent.KEYCODE_DPAD_LEFT)
+            NavDirection.RIGHT -> listOf(KeyEvent.KEYCODE_DPAD_RIGHT)
+            NavDirection.UP -> listOf(KeyEvent.KEYCODE_DPAD_UP)
+            NavDirection.DOWN -> listOf(KeyEvent.KEYCODE_DPAD_DOWN)
+            NavDirection.UP_LEFT -> listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT)
+            NavDirection.UP_RIGHT -> listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
+            NavDirection.DOWN_LEFT -> listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+            NavDirection.DOWN_RIGHT -> listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
         }
-        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        for (keyCode in codes) {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        }
     }
 
     /**
@@ -541,12 +779,12 @@ class ShantiInputMethodService : InputMethodService() {
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
-            candidatesView.clear()
+            if (::candidatesView.isInitialized) candidatesView.clear()
         }
         resetModifiers()
         val ids = layoutManager.layoutIds + "en_qwerty"
         if (ids.size <= 1) return
-        val currentId = if (keyboardView.isShown && SubtypeMapping.isEnglish(currentSubtypeExtra())) {
+        val currentId = if (isEnglishActive) {
             "en_qwerty"
         } else {
             layoutManager.currentLayout
@@ -554,10 +792,12 @@ class ShantiInputMethodService : InputMethodService() {
         val idx = ids.indexOf(currentId).let { if (it < 0) 0 else it }
         val nextId = ids[(idx + delta + ids.size) % ids.size]
         if (nextId == "en_qwerty") {
-            keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
+            isEnglishActive = true
+            if (::keyboardView.isInitialized) keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
         } else {
+            isEnglishActive = false
             layoutManager.select(nextId, persist = true)
-            keyboardView.setLayout(layoutManager.buildKeyboardLayout(nextId))
+            if (::keyboardView.isInitialized) keyboardView.setLayout(layoutManager.buildKeyboardLayout(nextId))
         }
         updateCandidates()
     }
@@ -688,6 +928,13 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun handleSpace() {
+        if (isShifted) {
+            handleKeyResult(jniBridge.keyDown("return"))
+            jniBridge.commitText("\n")
+            clearOneShotShift()
+            updateCandidates()
+            return
+        }
         handleKeyResult(jniBridge.keyDown("space"))
         jniBridge.commitText(" ")
         updateCandidates()
@@ -695,6 +942,13 @@ class ShantiInputMethodService : InputMethodService() {
 
     private fun handleEnter() {
         handleKeyResult(jniBridge.keyDown("return"))
+
+        if (isShifted) {
+            jniBridge.commitText("\n")
+            clearOneShotShift()
+            updateCandidates()
+            return
+        }
 
         val info = currentEditorInfo
         val imeOptions = info?.imeOptions ?: 0
@@ -727,7 +981,9 @@ class ShantiInputMethodService : InputMethodService() {
     private fun commitCandidate(text: String) {
         jniBridge.commitText(text)
         jniBridge.clearComposing()
-        candidatesView.clear()
+        currentCandidates = emptyList()
+        selectedCandidateIndex = -1
+        if (::candidatesView.isInitialized) candidatesView.clear()
         updateCandidates()
     }
 
@@ -736,8 +992,10 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun updateCandidates() {
-        if (!::candidatesView.isInitialized) return
         val candidates = if (showCandidateWindow) jniBridge.getCandidates() else emptyList()
+        currentCandidates = candidates
+        selectedCandidateIndex = -1
+        if (!::candidatesView.isInitialized) return
         if (candidates.isEmpty()) {
             candidatesView.clear()
         } else {
@@ -745,17 +1003,182 @@ class ShantiInputMethodService : InputMethodService() {
         }
     }
 
+    private fun moveSelectedCandidate(delta: Int) {
+        if (currentCandidates.isEmpty()) return
+        selectedCandidateIndex = if (selectedCandidateIndex < 0) {
+            if (delta > 0) 0 else currentCandidates.lastIndex
+        } else {
+            (selectedCandidateIndex + delta).coerceIn(0, currentCandidates.lastIndex)
+        }
+        if (::candidatesView.isInitialized) {
+            candidatesView.setSelectedIndex(selectedCandidateIndex)
+        }
+    }
+
+    private fun switchHardwareLayout() {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            currentCandidates = emptyList()
+            selectedCandidateIndex = -1
+            if (::candidatesView.isInitialized) candidatesView.clear()
+        }
+        if (::keyboardView.isInitialized) {
+            resetModifiers()
+        }
+        if (!switchToNextInputMethod(false)) {
+            cycleLayoutOnSwipe(1)
+        }
+    }
+
+    private fun isPasswordVariation(info: EditorInfo?): Boolean {
+        val inputType = info?.inputType ?: return false
+        val inputClass = inputType and EditorInfo.TYPE_MASK_CLASS
+        val variation = inputType and EditorInfo.TYPE_MASK_VARIATION
+        return (inputClass == EditorInfo.TYPE_CLASS_TEXT &&
+            (variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD)) ||
+            (inputClass == EditorInfo.TYPE_CLASS_NUMBER &&
+                variation == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (currentInputConnection == null || !::jniBridge.isInitialized || !::layoutManager.isInitialized) {
+            return super.onKeyDown(keyCode, event)
+        }
+        val context = HardwareContext(
+            isPhonetic = !isEnglishActive && layoutManager.isPhonetic(layoutManager.currentLayout),
+            isEnglish = isEnglishActive,
+            isPassword = isPasswordVariation(currentEditorInfo),
+            isComposing = jniBridge.getComposing().isNotEmpty(),
+            candidateCount = currentCandidates.size,
+            numberPadBangla = numberPadBangla,
+        )
+        return when (val decision = hardwareKeyboardController.onKeyDown(event, context)) {
+            HardwareKeyDecision.PassThrough -> super.onKeyDown(keyCode, event)
+            HardwareKeyDecision.SwitchLayout -> {
+                switchHardwareLayout()
+                true
+            }
+            HardwareKeyDecision.InsertNewline -> {
+                handleKeyResult(jniBridge.keyDown("return"))
+                jniBridge.commitText("\n")
+                updateCandidates()
+                true
+            }
+            HardwareKeyDecision.ToggleLayoutPreview -> {
+                hardKbSoftToggledOpen = !hardKbSoftToggledOpen
+                updateInputViewShown()
+                if (::keyboardView.isInitialized && activePanel == ImePanel.KEYBOARD) {
+                    showPanel(ImePanel.KEYBOARD)
+                }
+                true
+            }
+            is HardwareKeyDecision.CandidateMove -> {
+                moveSelectedCandidate(decision.delta)
+                true
+            }
+            is HardwareKeyDecision.CandidateCommit -> {
+                if (decision.index in currentCandidates.indices) {
+                    commitCandidate(currentCandidates[decision.index])
+                }
+                true
+            }
+            HardwareKeyDecision.CancelComposing -> {
+                jniBridge.setComposingText("")
+                jniBridge.finishComposing()
+                jniBridge.clearComposing()
+                currentCandidates = emptyList()
+                selectedCandidateIndex = -1
+                if (::candidatesView.isInitialized) candidatesView.clear()
+                true
+            }
+            is HardwareKeyDecision.CommitText -> {
+                handleTextInput(decision.text)
+                true
+            }
+            is HardwareKeyDecision.PhoneticChar -> {
+                handleKeyResult(jniBridge.keyDown("char", decision.ch))
+                updateCandidates()
+                true
+            }
+            is HardwareKeyDecision.FixedKey -> {
+                val mapped = jniBridge.layoutOutput(
+                    layoutManager.currentLayout,
+                    decision.keyName,
+                    decision.altGr,
+                )
+                if (mapped.isNotEmpty()) {
+                    handleTextInput(mapped)
+                } else {
+                    val fallback = AndroidKeyNames.latinCharFor(keyCode, shifted = decision.shifted)?.toString()
+                    if (fallback != null) {
+                        handleTextInput(fallback)
+                    }
+                }
+                true
+            }
+            HardwareKeyDecision.Backspace -> {
+                handleBackspace()
+                true
+            }
+            HardwareKeyDecision.Space -> {
+                if (selectedCandidateIndex in currentCandidates.indices) {
+                    commitCandidate(currentCandidates[selectedCandidateIndex])
+                    jniBridge.commitText(" ")
+                } else {
+                    handleSpace()
+                }
+                true
+            }
+            HardwareKeyDecision.Enter -> {
+                if (selectedCandidateIndex in currentCandidates.indices) {
+                    commitCandidate(currentCandidates[selectedCandidateIndex])
+                } else {
+                    handleEnter()
+                }
+                true
+            }
+        }
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (hardwareKeyboardController.shouldConsumeKeyUp(keyCode)) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    private fun isHardKeyboardConnected(config: Configuration = resources.configuration): Boolean =
+        config.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+
     override fun onEvaluateInputViewShown(): Boolean {
-        return true
+        if (!isHardKeyboardConnected()) return true
+        return showSoftWithHardKb || hardKbSoftToggledOpen || activePanel != ImePanel.KEYBOARD
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!isHardKeyboardConnected(newConfig)) {
+            hardKbSoftToggledOpen = false
+        }
+        updateInputViewShown()
+        if (::keyboardView.isInitialized) {
+            showPanel(activePanel)
+        }
     }
 
     override fun onEvaluateFullscreenMode(): Boolean {
         return resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            Configuration.ORIENTATION_LANDSCAPE
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::whisperAudioRecorder.isInitialized) {
+            whisperAudioRecorder.release()
+        }
         clipboardManager.removePrimaryClipChangedListener(clipChangedListener)
         // The engine is process-wide and LayoutManager is a process singleton;
         // releasing it here would leave the singleton pointing at an empty

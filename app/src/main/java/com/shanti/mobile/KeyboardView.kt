@@ -82,6 +82,8 @@ class KeyboardView @JvmOverloads constructor(
     private var navRect = RectF()
     private var navActiveDir: NavDirection? = null
     private var navRepeatDelayMs = JoystickNav.DELAY_SLOW_MS
+    private var navPressure = 0.5f
+    private var joystickConfig = JoystickConfig()
     private var joystickPuckX = 0f
     private var joystickPuckY = 0f
     private val joystickMaxRadiusPx = 22f * density
@@ -190,6 +192,11 @@ class KeyboardView @JvmOverloads constructor(
 
     fun setPasswordMode(p: Boolean) {
         passwordMode = p
+    }
+
+    fun setJoystickConfig(config: JoystickConfig) {
+        joystickConfig = config
+        invalidate()
     }
 
     @Suppress("UNUSED_PARAMETER")
@@ -368,8 +375,18 @@ class KeyboardView @JvmOverloads constructor(
         val halfH = (height - innerGap) / 2f
         val smallRadius = 4.5f * density
 
+        fun isArrowActive(dir: NavDirection): Boolean = when (navActiveDir) {
+            null -> false
+            dir -> true
+            NavDirection.UP_LEFT -> dir == NavDirection.UP || dir == NavDirection.LEFT
+            NavDirection.UP_RIGHT -> dir == NavDirection.UP || dir == NavDirection.RIGHT
+            NavDirection.DOWN_LEFT -> dir == NavDirection.DOWN || dir == NavDirection.LEFT
+            NavDirection.DOWN_RIGHT -> dir == NavDirection.DOWN || dir == NavDirection.RIGHT
+            else -> false
+        }
+
         fun drawArrowBox(bx: Float, by: Float, bw: Float, bh: Float, glyph: String, dir: NavDirection, textSizeDp: Float) {
-            val active = navActiveDir == dir
+            val active = isArrowActive(dir)
             keyPaint.color = if (active) primaryColor else actionColor
             keyRect.set(bx, by, bx + bw, by + bh)
             canvas.drawRoundRect(keyRect, smallRadius, smallRadius, keyPaint)
@@ -394,7 +411,13 @@ class KeyboardView @JvmOverloads constructor(
         val cx = navRect.centerX()
         val cy = navRect.top - 10f * density
         val outerR = 26f * density
-        val puckR = 10f * density
+        val effectivePressure = if (joystickConfig.pressureSensitivity == PressureSensitivity.OFF) {
+            0.5f
+        } else {
+            navPressure.coerceIn(0f, 1f)
+        }
+        val puckR = (8.5f + effectivePressure * 3f) * density
+        val strokeW = (1.5f + effectivePressure * 1.5f) * density
 
         hudPaint.color = surfaceContainerHighColor
         hudPaint.alpha = 230
@@ -402,6 +425,7 @@ class KeyboardView @JvmOverloads constructor(
         hudPaint.alpha = 255
 
         hudStrokePaint.color = primaryColor
+        hudStrokePaint.strokeWidth = strokeW
         canvas.drawCircle(cx, cy, outerR, hudStrokePaint)
 
         hudPaint.color = primaryColor
@@ -419,6 +443,7 @@ class KeyboardView @JvmOverloads constructor(
                         navDownX = event.x
                         navDownY = event.y
                         navActiveDir = null
+                        navPressure = event.pressure
                         joystickPuckX = 0f
                         joystickPuckY = 0f
                         return true
@@ -437,7 +462,8 @@ class KeyboardView @JvmOverloads constructor(
                 if (navTracking) {
                     val dx = event.x - navDownX
                     val dy = event.y - navDownY
-                    val sample = JoystickNav.evaluateDrag(dx, dy, density)
+                    navPressure = event.pressure
+                    val sample = JoystickNav.evaluateDrag(dx, dy, density, navPressure, joystickConfig)
                     if (sample != null) {
                         navMoved = true
                         val (px, py) = JoystickNav.clampedPuckOffset(dx, dy, joystickMaxRadiusPx)
@@ -450,6 +476,8 @@ class KeyboardView @JvmOverloads constructor(
                             removeCallbacks(navRepeatRunnable)
                             navRepeatRunnable.run()
                         }
+                        invalidate()
+                    } else if (navMoved) {
                         invalidate()
                     }
                     return true
@@ -477,6 +505,7 @@ class KeyboardView @JvmOverloads constructor(
                     navTracking = false
                     navMoved = false
                     navActiveDir = null
+                    navPressure = 0.5f
                     joystickPuckX = 0f
                     joystickPuckY = 0f
                     if (!wasMoved) {
@@ -522,6 +551,7 @@ class KeyboardView @JvmOverloads constructor(
                     navTracking = false
                     navMoved = false
                     navActiveDir = null
+                    navPressure = 0.5f
                 }
                 spaceTracking = false
                 pressedKey = null

@@ -81,7 +81,7 @@ object KeyOutput {
  * Row 2: `Tab`, `q`..`p`, `[ {`, `] }`, `\ |`
  * Row 3: `Caps`, `a`..`l`, `; :`, `' "`, Enter
  * Row 4: `Shift`, `z`..`m`, `, <`, `. >`, `/ ?`, `Shift`
- * Row 5: `Ctrl`, `Emoji`, `Alt`, `Space` (swipe switches layout), `AltGr`, Inverted-T
+ * Row 5: `Ctrl`, `Emoji`, `Space` (swipe switches layout), `AltGr`, Inverted-T
  */
 object DefaultLayouts {
 
@@ -174,7 +174,7 @@ object DefaultLayouts {
             ),
             // Row 2: Tab + Q..P + [ ] \
             listOf(
-                key(KeyEvent.KEYCODE_TAB, "Tab", 1.45f, "Tab", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_TAB, "Tab", 0.95f, "Tab", role = KeyRole.ACTION),
                 letter(KeyEvent.KEYCODE_Q, "q"),
                 letter(KeyEvent.KEYCODE_W, "w"),
                 letter(KeyEvent.KEYCODE_E, "e"),
@@ -191,7 +191,7 @@ object DefaultLayouts {
             ),
             // Row 3: Caps Lock + A..L + ; ' + Enter
             listOf(
-                key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps", 1.65f, "Caps Lock", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps", 1.25f, "Caps Lock", role = KeyRole.ACTION),
                 letter(KeyEvent.KEYCODE_A, "a"),
                 letter(KeyEvent.KEYCODE_S, "s"),
                 letter(KeyEvent.KEYCODE_D, "d"),
@@ -207,7 +207,7 @@ object DefaultLayouts {
             ),
             // Row 4: Left Shift + Z..M + , . / + Right Shift
             listOf(
-                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.9f, "Shift", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.35f, "Shift", role = KeyRole.ACTION),
                 letter(KeyEvent.KEYCODE_Z, "z"),
                 letter(KeyEvent.KEYCODE_X, "x"),
                 letter(KeyEvent.KEYCODE_C, "c"),
@@ -220,12 +220,11 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_SLASH, "/", shiftLabel = "?", contentDescription = "Slash"),
                 key(KeyEvent.KEYCODE_SHIFT_RIGHT, "⇧", 1.9f, "Shift", role = KeyRole.ACTION),
             ),
-            // Row 5: Ctrl + Emoji + Alt + Space + AltGr + Inverted-T
+            // Row 5: Ctrl + Emoji + Space + AltGr + Inverted-T
             listOf(
                 key(KeyEvent.KEYCODE_CTRL_LEFT, "Ctrl", 1.2f, "Control", role = KeyRole.ACTION),
                 key(ShantiKeyCodes.EMOJI, "Emoji", 1.1f, "Emoji", role = KeyRole.ACTION),
-                key(KeyEvent.KEYCODE_ALT_LEFT, "Alt", 1.05f, "Alt", role = KeyRole.ACTION),
-                key(KeyEvent.KEYCODE_SPACE, spaceLabel, 5.1f, "Space, swipe to switch layout", role = KeyRole.SPACE),
+                key(KeyEvent.KEYCODE_SPACE, spaceLabel, 6.15f, "Space, swipe to switch layout", role = KeyRole.SPACE),
                 key(KeyEvent.KEYCODE_ALT_RIGHT, "AltGr", 1.2f, "AltGr", role = KeyRole.ACTION),
                 key(ShantiKeyCodes.INVERTED_T, "", 2.85f, "Arrow navigation cluster", role = KeyRole.INVERTED_T_CLUSTER),
             ),

@@ -2,6 +2,7 @@ package com.shanti.mobile
 
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -17,8 +18,10 @@ class KeyboardLayoutTest {
         assertEquals(KeyEvent.KEYCODE_GRAVE, avro.rows[0].first().primaryCode)
         assertEquals(KeyEvent.KEYCODE_DEL, avro.rows[0].last().primaryCode)
 
-        // Row 2: Tab on left
-        assertEquals(KeyEvent.KEYCODE_TAB, avro.rows[1].first().primaryCode)
+        // Row 2: Tab on left with trimmed 0.95f width
+        val tab = avro.rows[1].first()
+        assertEquals(KeyEvent.KEYCODE_TAB, tab.primaryCode)
+        assertEquals(0.95f, tab.width, 0.001f)
 
         // Row 3: Caps Lock on left, Enter on home row right
         assertEquals(KeyEvent.KEYCODE_CAPS_LOCK, avro.rows[2].first().primaryCode)
@@ -28,15 +31,20 @@ class KeyboardLayoutTest {
         assertEquals(KeyEvent.KEYCODE_SHIFT_LEFT, avro.rows[3].first().primaryCode)
         assertEquals(KeyEvent.KEYCODE_SHIFT_RIGHT, avro.rows[3].last().primaryCode)
 
-        // Row 5: Ctrl, Emoji, Alt, Space, AltGr, Inverted-T
+        // Row 5: Ctrl, Emoji, Space (6.15f), AltGr (no left Alt), Inverted-T
         val row5 = avro.rows[4]
+        assertEquals(5, row5.size)
         assertEquals(KeyEvent.KEYCODE_CTRL_LEFT, row5[0].primaryCode)
         assertEquals(ShantiKeyCodes.EMOJI, row5[1].primaryCode)
-        assertEquals(KeyEvent.KEYCODE_ALT_LEFT, row5[2].primaryCode)
-        assertEquals(KeyEvent.KEYCODE_SPACE, row5[3].primaryCode)
-        assertEquals(KeyEvent.KEYCODE_ALT_RIGHT, row5[4].primaryCode)
-        assertEquals(ShantiKeyCodes.INVERTED_T, row5[5].primaryCode)
-        assertEquals(KeyRole.INVERTED_T_CLUSTER, row5[5].role)
+        assertEquals(KeyEvent.KEYCODE_SPACE, row5[2].primaryCode)
+        assertEquals(6.15f, row5[2].width, 0.001f)
+        assertEquals(KeyEvent.KEYCODE_ALT_RIGHT, row5[3].primaryCode)
+        assertEquals("AltGr", row5[3].label)
+        assertEquals(ShantiKeyCodes.INVERTED_T, row5[4].primaryCode)
+        assertEquals(KeyRole.INVERTED_T_CLUSTER, row5[4].role)
+
+        val allCodes = avro.rows.flatten().map { it.primaryCode }
+        assertFalse(KeyEvent.KEYCODE_ALT_LEFT in allCodes)
     }
 
     @Test
@@ -61,5 +69,7 @@ class KeyboardLayoutTest {
         val aKey = latin.rows[2].first { it.primaryCode == KeyEvent.KEYCODE_A }
         assertNull(aKey.subLabel)
         assertNull(aKey.shiftSubLabel)
+        assertEquals(0.95f, latin.rows[1].first().width, 0.001f)
+        assertEquals(6.15f, latin.rows[4][2].width, 0.001f)
     }
 }

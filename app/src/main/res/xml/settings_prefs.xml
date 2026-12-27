@@ -59,6 +59,78 @@
             android:defaultValue="48" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/pref_cat_joystick">
+        <SwitchPreference
+            android:key="joystick_diagonal"
+            android:title="@string/pref_title_joystick_diagonal"
+            android:summary="@string/pref_summary_joystick_diagonal"
+            android:defaultValue="true" />
+
+        <ListPreference
+            android:key="joystick_pressure_sensitivity"
+            android:title="@string/pref_title_joystick_pressure"
+            android:summary="@string/pref_summary_joystick_pressure"
+            android:entries="@array/joystick_pressure_entries"
+            android:entryValues="@array/joystick_pressure_values"
+            android:defaultValue="medium" />
+
+        <ListPreference
+            android:key="joystick_deadzone"
+            android:title="@string/pref_title_joystick_deadzone"
+            android:summary="@string/pref_summary_joystick_deadzone"
+            android:entries="@array/joystick_deadzone_entries"
+            android:entryValues="@array/joystick_deadzone_values"
+            android:defaultValue="10" />
+
+        <ListPreference
+            android:key="joystick_speed"
+            android:title="@string/pref_title_joystick_speed"
+            android:summary="@string/pref_summary_joystick_speed"
+            android:entries="@array/joystick_speed_entries"
+            android:entryValues="@array/joystick_speed_values"
+            android:defaultValue="balanced" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/pref_cat_voice">
+        <ListPreference
+            android:key="voice_engine"
+            android:title="@string/pref_title_voice_engine"
+            android:summary="@string/pref_summary_voice_engine"
+            android:entries="@array/voice_engine_entries"
+            android:entryValues="@array/voice_engine_values"
+            android:defaultValue="whisper_offline" />
+
+        <ListPreference
+            android:key="whisper_model"
+            android:title="@string/pref_title_whisper_model"
+            android:summary="@string/pref_summary_whisper_model"
+            android:entries="@array/whisper_model_entries"
+            android:entryValues="@array/whisper_model_values"
+            android:defaultValue="small" />
+
+        <ListPreference
+            android:key="whisper_language"
+            android:title="@string/pref_title_whisper_language"
+            android:summary="@string/pref_summary_whisper_language"
+            android:entries="@array/whisper_language_entries"
+            android:entryValues="@array/whisper_language_values"
+            android:defaultValue="bn" />
+
+        <SwitchPreference
+            android:key="whisper_auto_stop"
+            android:title="@string/pref_title_whisper_auto_stop"
+            android:summary="@string/pref_summary_whisper_auto_stop"
+            android:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/pref_cat_physical_kb">
+        <SwitchPreference
+            android:key="show_soft_with_hard_kb"
+            android:title="@string/pref_title_show_soft_with_hard_kb"
+            android:summary="@string/pref_summary_show_soft_with_hard_kb"
+            android:defaultValue="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Phonetic">
         <SwitchPreference
             android:key="show_candidate_window"

@@ -128,6 +128,14 @@ class CandidatesView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setSelectedIndex(index: Int) {
+        val clamped = if (index in candidates.indices) index else -1
+        if (selectedIndex != clamped) {
+            selectedIndex = clamped
+            invalidate()
+        }
+    }
+
     fun clear() {
         candidates = emptyList()
         chipWidths = FloatArray(0)

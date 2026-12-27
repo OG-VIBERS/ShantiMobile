@@ -3,6 +3,13 @@
 ## [Unreleased]
 
 ### Added
+- 8-way pressure-sensitive cursor joystick (`JoystickNav` / `JoystickConfig` with diagonal toggle, pressure sensitivity, deadzone, and speed curve settings)
+- `HardwareKeyboardController` for physical keyboards (`Ctrl+Space`/`Meta+Space` layout switching, `Shift+Space`/`Shift+Enter` newline, `Ctrl+Alt+L` soft keyboard toggle, candidate navigation, numpad Bangla digits, fixed/phonetic dispatch, and auto-hiding touch keys unless toggled or enabled in settings)
+- `Shift+Space` and `Shift+Enter` newline insertion across touch and physical keyboards
+- Inline Settings button in the suggestion bar launching `ShantiSettingsActivity`
+- Gboard-style Unicode 16 `EmojiCatalog` and `EmojiPanelView` with category tabs and search
+- On-device Whisper voice sheet (`WhisperVoiceSheetView`), audio capture (`WhisperAudioRecorder`), and model storage manager (`WhisperModelManager` / `WhisperConfig`), with `HardwareKeyboardControllerTest`, `EmojiCatalogTest`, and `WhisperModelManagerTest` unit tests
+- Row 5 single-`AltGr` key and `Tab` width `0.95f` tweak in `KeyboardLayout`
 - Inline Clipboard and Mic buttons in the single top suggestion bar (no separate control topbar above candidates)
 - Built-in Material You `EmojiPanelView` (Smileys, Bangla, Gestures, Objects) toggled from the Row 5 Emoji key
 - Built-in `ClipboardPanelView` + `ClipboardHistory` (deduped, pinned-preserving, capped at 20) synced with `ClipboardManager`

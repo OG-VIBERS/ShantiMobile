@@ -6,12 +6,18 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Built-in Material You emoji panel toggled from the Row 5 Emoji key.
+ * Gboard-style Material You emoji panel (Unicode 15.0 / 15.1 / 16.0).
+ *
+ * Layout:
+ * - Compact category title at top
+ * - Scrollable 8-column flat emoji grid (clean Gboard density)
+ * - Bottom bar: `ABC` return pill, scrollable category icon tabs, and `⌫` Backspace
  */
 class EmojiPanelView @JvmOverloads constructor(
     context: Context,
@@ -20,36 +26,22 @@ class EmojiPanelView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     private val density = context.resources.displayMetrics.density
-    private val categories = linkedMapOf(
-        "Smileys" to listOf(
-            "😀", "😁", "😂", "🤣", "😊", "😍", "🥰", "🤩", "😎", "🤔", "😅", "😇", "😉", "🙃",
-            "😌", "😋", "🤗", "🤭", "🤫", "🫡", "🥳", "😭", "😢", "😤", "😴", "🤯", "🙏", "🤝",
-        ),
-        "Bangla" to listOf(
-            "🇧🇩", "🌿", "🌾", "🌧", "☕", "🍵", "📖", "✍", "🎵", "🎨", "🚀", "💡", "🏡", "🌸",
-            "🌺", "🌻", "🌼", "🦚", "🐅", "⛵", "🌙", "⭐", "☀", "🌈", "🔥", "✨", "💯", "❤",
-        ),
-        "Gestures" to listOf(
-            "👍", "👎", "👌", "✌", "🤞", "👋", "🙌", "👏", "💪", "🫶", "☝", "👉", "👈", "👆",
-            "👇", "✋", "🖐", "🤙", "👊", "✊", "🤜", "🤛", "🙏", "🤲", "💙", "💚", "💜", "💛",
-        ),
-        "Objects" to listOf(
-            "📱", "💻", "⌨", "🎧", "📷", "🎬", "📝", "📌", "📎", "🔔", "⏰", "📅", "🔒", "🔑",
-            "⚡", "🛠", "📦", "🎁", "🎉", "🏆", "⚽", "🏏", "🍔", "🍕", "🍰", "🍎", "🚗", "✈",
-        ),
-    )
+    private val recents = RecentEmojis(maxItems = 28)
+    private var activeCategoryId = "smileys"
 
-    private var activeCategory = "Smileys"
+    private val categoryTitle: TextView
     private val tabContainer: LinearLayout
     private val grid: GridLayout
+    private val emptyHint: TextView
+
     private val surfaceContainerColor: Int
-    private val cardColor: Int
     private val onSurfaceColor: Int
     private val primaryContainerColor: Int
     private val onPrimaryContainerColor: Int
     private val actionColor: Int
 
     private var onEmojiSelected: ((String) -> Unit)? = null
+    private var onBackspaceListener: (() -> Unit)? = null
     private var onCloseListener: (() -> Unit)? = null
 
     init {
@@ -61,7 +53,6 @@ class EmojiPanelView @JvmOverloads constructor(
         context.theme.obtainStyledAttributes(
             intArrayOf(
                 com.google.android.material.R.attr.colorSurfaceContainer,
-                com.google.android.material.R.attr.colorSurfaceContainerHighest,
                 com.google.android.material.R.attr.colorOnSurface,
                 com.google.android.material.R.attr.colorPrimaryContainer,
                 com.google.android.material.R.attr.colorOnPrimaryContainer,
@@ -69,21 +60,61 @@ class EmojiPanelView @JvmOverloads constructor(
             ),
         ).use { ta ->
             surfaceContainerColor = ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
-            val highest = ta.getColor(1, if (isNight) 0xFF36343B.toInt() else 0xFFFFFFFF.toInt())
-            cardColor = if (isNight) highest else 0xFFFFFFFF.toInt()
-            onSurfaceColor = ta.getColor(2, if (isNight) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt())
-            primaryContainerColor = ta.getColor(3, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
-            onPrimaryContainerColor = ta.getColor(4, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
-            actionColor = ta.getColor(5, if (isNight) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt())
+            onSurfaceColor = ta.getColor(1, if (isNight) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt())
+            primaryContainerColor = ta.getColor(2, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
+            onPrimaryContainerColor = ta.getColor(3, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
+            actionColor = ta.getColor(4, if (isNight) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt())
         }
 
         setBackgroundColor(surfaceContainerColor)
-        setPadding(dp(6), dp(6), dp(6), dp(6))
+        setPadding(dp(4), dp(4), dp(4), dp(2))
 
-        val topBar = LinearLayout(context).apply {
+        categoryTitle = TextView(context).apply {
+            textSize = 11f
+            setTextColor(onSurfaceColor)
+            alpha = 0.72f
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+        }
+        addView(categoryTitle)
+
+        emptyHint = TextView(context).apply {
+            text = "Recently used emojis appear here."
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(onSurfaceColor)
+            alpha = 0.65f
+            visibility = GONE
+            setPadding(0, dp(32), 0, dp(32))
+        }
+
+        grid = GridLayout(context).apply {
+            columnCount = 8
+            layoutParams = LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+
+        val gridHost = LinearLayout(context).apply {
+            orientation = VERTICAL
+            addView(emptyHint)
+            addView(grid)
+        }
+
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            addView(gridHost)
+        }
+        addView(scroll)
+
+        // Gboard-style bottom navigation strip: ABC | category icons | Backspace
+        val bottomBar = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34))
+            layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)).apply {
+                topMargin = dp(2)
+            }
         }
 
         val abcBtn = TextView(context).apply {
@@ -91,37 +122,38 @@ class EmojiPanelView @JvmOverloads constructor(
             textSize = 11f
             gravity = Gravity.CENTER
             setTextColor(onSurfaceColor)
-            background = pill(actionColor, dp(12).toFloat())
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            background = pill(actionColor, dp(14).toFloat())
+            setPadding(dp(11), dp(6), dp(11), dp(6))
             setOnClickListener { onCloseListener?.invoke() }
         }
-        topBar.addView(abcBtn)
+        bottomBar.addView(abcBtn)
 
         tabContainer = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+        }
+        val tabScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
             layoutParams = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(6)
+                marginStart = dp(4)
+                marginEnd = dp(4)
             }
+            addView(tabContainer)
         }
-        topBar.addView(tabContainer)
-        addView(topBar)
+        bottomBar.addView(tabScroll)
 
-        grid = GridLayout(context).apply {
-            columnCount = 7
-            layoutParams = LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
+        val delBtn = TextView(context).apply {
+            text = "⌫"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(onSurfaceColor)
+            background = pill(actionColor, dp(14).toFloat())
+            setPadding(dp(11), dp(4), dp(11), dp(4))
+            setOnClickListener { onBackspaceListener?.invoke() }
         }
-        val scroll = ScrollView(context).apply {
-            isVerticalScrollBarEnabled = false
-            layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                topMargin = dp(6)
-            }
-            addView(grid)
-        }
-        addView(scroll)
+        bottomBar.addView(delBtn)
+
+        addView(bottomBar)
 
         renderTabs()
         renderGrid()
@@ -129,29 +161,32 @@ class EmojiPanelView @JvmOverloads constructor(
 
     fun setCallbacks(
         onSelect: (String) -> Unit,
+        onBackspace: () -> Unit,
         onClose: () -> Unit,
     ) {
         onEmojiSelected = onSelect
+        onBackspaceListener = onBackspace
         onCloseListener = onClose
     }
 
     private fun renderTabs() {
         tabContainer.removeAllViews()
-        for (name in categories.keys) {
-            val active = name == activeCategory
+        for (cat in EmojiCatalog.categories) {
+            val active = cat.id == activeCategoryId
             val tab = TextView(context).apply {
-                text = name
-                textSize = 11f
+                text = cat.icon
+                textSize = 15f
                 gravity = Gravity.CENTER
+                contentDescription = cat.label
                 setTextColor(if (active) onPrimaryContainerColor else onSurfaceColor)
                 background = if (active) pill(primaryContainerColor, dp(12).toFloat()) else null
-                setPadding(dp(9), dp(5), dp(9), dp(5))
+                setPadding(dp(8), dp(4), dp(8), dp(4))
                 layoutParams = LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                ).apply { marginEnd = dp(4) }
+                ).apply { marginEnd = dp(2) }
                 setOnClickListener {
-                    activeCategory = name
+                    activeCategoryId = cat.id
                     renderTabs()
                     renderGrid()
                 }
@@ -162,21 +197,32 @@ class EmojiPanelView @JvmOverloads constructor(
 
     private fun renderGrid() {
         grid.removeAllViews()
-        val list = categories[activeCategory].orEmpty()
-        for (emoji in list) {
+        val cat = EmojiCatalog.categories.firstOrNull { it.id == activeCategoryId }
+            ?: EmojiCatalog.categories[1]
+        categoryTitle.text = cat.label
+
+        val glyphs = if (cat.id == "recent") {
+            recents.list()
+        } else {
+            cat.entries.map { it.glyph }
+        }
+
+        emptyHint.visibility = if (glyphs.isEmpty()) VISIBLE else GONE
+        for (glyph in glyphs) {
             val cell = TextView(context).apply {
-                text = emoji
-                textSize = 20f
+                text = glyph
+                textSize = 21f
                 gravity = Gravity.CENTER
-                background = pill(cardColor, dp(8).toFloat())
                 val lp = GridLayout.LayoutParams().apply {
                     width = 0
-                    height = dp(42)
+                    height = dp(38)
                     columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-                    setMargins(dp(2), dp(2), dp(2), dp(2))
                 }
                 layoutParams = lp
-                setOnClickListener { onEmojiSelected?.invoke(emoji) }
+                setOnClickListener {
+                    recents.record(glyph)
+                    onEmojiSelected?.invoke(glyph)
+                }
             }
             grid.addView(cell)
         }

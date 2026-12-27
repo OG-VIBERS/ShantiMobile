@@ -63,4 +63,72 @@
         <item>unicode</item>
         <item>ansi</item>
     </string-array>
+
+    <string-array name="joystick_pressure_entries">
+        <item>Off</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="joystick_pressure_values">
+        <item>off</item>
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+    </string-array>
+
+    <string-array name="joystick_deadzone_entries">
+        <item>6 dp</item>
+        <item>10 dp</item>
+        <item>14 dp</item>
+        <item>18 dp</item>
+    </string-array>
+    <string-array name="joystick_deadzone_values">
+        <item>6</item>
+        <item>10</item>
+        <item>14</item>
+        <item>18</item>
+    </string-array>
+
+    <string-array name="joystick_speed_entries">
+        <item>Gentle</item>
+        <item>Balanced</item>
+        <item>Fast</item>
+    </string-array>
+    <string-array name="joystick_speed_values">
+        <item>gentle</item>
+        <item>balanced</item>
+        <item>fast</item>
+    </string-array>
+
+    <string-array name="voice_engine_entries">
+        <item>Whisper (Offline)</item>
+        <item>System Voice</item>
+    </string-array>
+    <string-array name="voice_engine_values">
+        <item>whisper_offline</item>
+        <item>system_voice</item>
+    </string-array>
+
+    <string-array name="whisper_model_entries">
+        <item>Tiny (~40 MB)</item>
+        <item>Base (~60 MB)</item>
+        <item>Small Q5 (~190 MB)</item>
+    </string-array>
+    <string-array name="whisper_model_values">
+        <item>tiny</item>
+        <item>base</item>
+        <item>small</item>
+    </string-array>
+
+    <string-array name="whisper_language_entries">
+        <item>Auto-detect</item>
+        <item>Bangla (bn)</item>
+        <item>English (en)</item>
+    </string-array>
+    <string-array name="whisper_language_values">
+        <item>auto</item>
+        <item>bn</item>
+        <item>en</item>
+    </string-array>
 </resources>

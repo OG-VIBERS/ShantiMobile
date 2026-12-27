@@ -105,4 +105,31 @@
     <string name="layout_preview_altgr">AltGr</string>
     <string name="layout_preview_shift_off">Shift: off</string>
     <string name="layout_preview_shift_on">Shift: on</string>
+
+    <!-- Cursor Joystick settings -->
+    <string name="pref_cat_joystick">Cursor Joystick</string>
+    <string name="pref_title_joystick_diagonal">8-way diagonal cursor</string>
+    <string name="pref_summary_joystick_diagonal">Allow diagonal cursor movement when dragging the arrow cluster</string>
+    <string name="pref_title_joystick_pressure">Pressure sensitivity</string>
+    <string name="pref_summary_joystick_pressure">Scale cursor repeat speed with touch pressure</string>
+    <string name="pref_title_joystick_deadzone">Joystick deadzone</string>
+    <string name="pref_summary_joystick_deadzone">Minimum drag distance before cursor movement begins</string>
+    <string name="pref_title_joystick_speed">Cursor speed curve</string>
+    <string name="pref_summary_joystick_speed">Overall repeat speed profile for joystick navigation</string>
+
+    <!-- Voice Typing (Whisper) settings -->
+    <string name="pref_cat_voice">Voice Typing (Whisper)</string>
+    <string name="pref_title_voice_engine">Voice recognition engine</string>
+    <string name="pref_summary_voice_engine">Choose on-device Whisper or Android system voice input</string>
+    <string name="pref_title_whisper_model">Whisper model</string>
+    <string name="pref_summary_whisper_model">Select the quantized on-device GGML model size</string>
+    <string name="pref_title_whisper_language">Recognition language</string>
+    <string name="pref_summary_whisper_language">Language used for Whisper speech transcription</string>
+    <string name="pref_title_whisper_auto_stop">Auto-stop on silence</string>
+    <string name="pref_summary_whisper_auto_stop">Stop recording automatically after speech ends</string>
+
+    <!-- Physical Keyboard settings -->
+    <string name="pref_cat_physical_kb">Physical Keyboard</string>
+    <string name="pref_title_show_soft_with_hard_kb">Show on-screen keyboard</string>
+    <string name="pref_summary_show_soft_with_hard_kb">Keep touch keys visible while a physical keyboard is connected</string>
 </resources>

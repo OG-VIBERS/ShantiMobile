@@ -82,16 +82,15 @@ class ShantiSettingsActivity : AppCompatActivity() {
         }
 
         override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
-            if (key == "preview_layout" || key == "install_layout") return
+            if (key.isNullOrEmpty() || key == "preview_layout" || key == "install_layout") return
 
-            if (key == "layout") {
-                val value = sharedPreferences?.getString(key, null) ?: return
+            val value = sharedPreferences?.all?.get(key)?.toString().orEmpty()
+            if (key == "layout" && value.isNotEmpty()) {
                 layoutManager.select(value, persist = false)
                 layoutPreference?.summary = layoutManager.displayName(value)
             }
 
-            val value = sharedPreferences?.getString(key ?: "", "").orEmpty()
-            jniBridge.setSetting("general", key ?: "", value)
+            jniBridge.setSetting("general", key, value)
             jniBridge.saveSettings()
         }
 

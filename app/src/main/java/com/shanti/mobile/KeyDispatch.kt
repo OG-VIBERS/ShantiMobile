@@ -26,12 +26,22 @@ object KeyDispatch {
     private val specialCodes = setOf(
         KeyEvent.KEYCODE_SHIFT_LEFT,
         KeyEvent.KEYCODE_SHIFT_RIGHT,
+        KeyEvent.KEYCODE_CAPS_LOCK,
+        KeyEvent.KEYCODE_TAB,
+        KeyEvent.KEYCODE_CTRL_LEFT,
+        KeyEvent.KEYCODE_ALT_LEFT,
         KeyEvent.KEYCODE_ALT_RIGHT,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
         KeyEvent.KEYCODE_DEL,
         KeyEvent.KEYCODE_SPACE,
         KeyEvent.KEYCODE_ENTER,
         KeyEvent.KEYCODE_NUMPAD_ENTER,
         KeyEvent.KEYCODE_LANGUAGE_SWITCH,
+        ShantiKeyCodes.EMOJI,
+        ShantiKeyCodes.INVERTED_T,
     )
 
     fun actionFor(key: Key, layout: KeyboardLayout, hasOutput: Boolean): KeyAction = when {

@@ -2,11 +2,28 @@ package com.shanti.mobile
 
 import android.view.KeyEvent
 
+/** Custom keycodes for ShantiMobile-specific laptop row keys. */
+object ShantiKeyCodes {
+    const val EMOJI = -1001
+    const val INVERTED_T = -1002
+}
+
+/** Visual role controlling Material You tonal styling and rendering. */
+enum class KeyRole {
+    NORMAL,
+    ACTION,
+    PRIMARY,
+    SPACE,
+    INVERTED_T_CLUSTER,
+}
+
 /**
  * A single key on the keyboard.
  *
  * [primaryCode] is the key code sent to the IME action listener.
  * [label] is the visible text on the key (may be Bangla script).
+ * [shiftLabel] is the alternate symbol shown when Shift is active (e.g. `1` -> `!`).
+ * [subLabel] and [shiftSubLabel] hold small phonetic Bangla hints (only on Avro/Khipro).
  * [secondaryCodes] are alternative codes for long-press popups.
  * [width] is the relative width multiplier (1.0 = normal key width).
  */
@@ -20,6 +37,10 @@ data class Key(
     val outputShift: String? = null,
     val outputAltGr: String? = null,
     val outputShiftAltGr: String? = null,
+    val shiftLabel: String? = null,
+    val subLabel: String? = null,
+    val shiftSubLabel: String? = null,
+    val role: KeyRole = KeyRole.NORMAL,
 )
 
 /**
@@ -54,73 +75,183 @@ object KeyOutput {
 }
 
 /**
- * Default QWERTY layouts with Bangla phonetic keycaps (Avro Phonetic mapping).
+ * Default 5-row laptop QWERTY layouts for ShantiMobile.
  *
- * Uses Latin keycodes as primary codes with Bangla labels; the Rust engine's
- * phonetic transliteration handles the actual Bangla output. All keycodes
- * are available at API 24 (minSdk).
+ * Row 1: `` ` ~ ``, `1 !`..`0 )`, `- _`, `= +`, Backspace
+ * Row 2: `Tab`, `q`..`p`, `[ {`, `] }`, `\ |`
+ * Row 3: `Caps`, `a`..`l`, `; :`, `' "`, Enter
+ * Row 4: `Shift`, `z`..`m`, `, <`, `. >`, `/ ?`, `Shift`
+ * Row 5: `Ctrl`, `Emoji`, `Alt`, `Space` (swipe switches layout), `AltGr`, Inverted-T
  */
 object DefaultLayouts {
 
-    private fun key(code: Int, label: String, width: Float = 1.0f, contentDescription: String = "") =
-        Key(code, label, width = width, contentDescription = contentDescription)
-
-    val QWERTY_PHONETIC = KeyboardLayout(
-        name = "QWERTY Phonetic",
-        rows = listOf(
-            listOf(
-                key(KeyEvent.KEYCODE_Q, "q"),
-                key(KeyEvent.KEYCODE_W, "w"),
-                key(KeyEvent.KEYCODE_E, "e"),
-                key(KeyEvent.KEYCODE_R, "r"),
-                key(KeyEvent.KEYCODE_T, "t"),
-                key(KeyEvent.KEYCODE_Y, "y"),
-                key(KeyEvent.KEYCODE_U, "u"),
-                key(KeyEvent.KEYCODE_I, "i"),
-                key(KeyEvent.KEYCODE_O, "o"),
-                key(KeyEvent.KEYCODE_P, "p"),
-            ),
-            listOf(
-                key(KeyEvent.KEYCODE_A, "a"),
-                key(KeyEvent.KEYCODE_S, "s"),
-                key(KeyEvent.KEYCODE_D, "d"),
-                key(KeyEvent.KEYCODE_F, "f"),
-                key(KeyEvent.KEYCODE_G, "g"),
-                key(KeyEvent.KEYCODE_H, "h"),
-                key(KeyEvent.KEYCODE_J, "j"),
-                key(KeyEvent.KEYCODE_K, "k"),
-                key(KeyEvent.KEYCODE_L, "l"),
-            ),
-            listOf(
-                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.5f, "Shift"),
-                key(KeyEvent.KEYCODE_Z, "z"),
-                key(KeyEvent.KEYCODE_X, "x"),
-                key(KeyEvent.KEYCODE_C, "c"),
-                key(KeyEvent.KEYCODE_V, "v"),
-                key(KeyEvent.KEYCODE_B, "b"),
-                key(KeyEvent.KEYCODE_N, "n"),
-                key(KeyEvent.KEYCODE_M, "m"),
-                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f, "Delete"),
-            ),
-            listOf(
-                key(KeyEvent.KEYCODE_ALT_RIGHT, "123", 1.5f, "Symbols"),
-                key(KeyEvent.KEYCODE_SPACE, "space", 5.0f, "Space"),
-                key(KeyEvent.KEYCODE_LANGUAGE_SWITCH, "Lang", 1.5f, "Switch language"),
-                key(KeyEvent.KEYCODE_ENTER, "⏎", 2.0f, "Enter"),
-            ),
-        ),
+    private val AVRO_SUBS_NORMAL = mapOf(
+        "q" to "ক", "w" to "ও", "e" to "এ", "r" to "র", "t" to "ত",
+        "y" to "য়", "u" to "উ", "i" to "ই", "o" to "অ", "p" to "প",
+        "a" to "আ", "s" to "স", "d" to "দ", "f" to "ফ", "g" to "গ",
+        "h" to "হ", "j" to "জ", "k" to "ক", "l" to "ল",
+        "z" to "য", "x" to "ক্স", "c" to "চ", "v" to "ভ", "b" to "ব",
+        "n" to "ন", "m" to "ম",
     )
 
-    val QWERTY_LATIN = KeyboardLayout(
-        name = "QWERTY Latin",
-        rows = QWERTY_PHONETIC.rows,
+    private val AVRO_SUBS_SHIFT = mapOf(
+        "q" to "ক", "w" to "ও", "e" to "এ", "r" to "ড়", "t" to "ট",
+        "y" to "য়", "u" to "ঊ", "i" to "ঈ", "o" to "ও", "p" to "প",
+        "a" to "আ", "s" to "ষ", "d" to "ড", "f" to "ফ", "g" to "গ",
+        "h" to "হ", "j" to "জ", "k" to "ক", "l" to "ল",
+        "z" to "য", "x" to "ক্স", "c" to "চ", "v" to "ভ", "b" to "ব",
+        "n" to "ণ", "m" to "ম",
+    )
+
+    private val KHIPRO_SUBS_NORMAL = mapOf(
+        "q" to "ঙ", "w" to "ও", "e" to "এ", "r" to "র", "t" to "ত",
+        "y" to "য়", "u" to "উ", "i" to "ই", "o" to "অ", "p" to "প",
+        "a" to "আ", "s" to "স", "d" to "দ", "f" to "ফ", "g" to "গ",
+        "h" to "হ", "j" to "জ", "k" to "ক", "l" to "ল",
+        "z" to "য", "x" to "ক্স", "c" to "চ", "v" to "ভ", "b" to "ব",
+        "n" to "ন", "m" to "ম",
+    )
+
+    private val KHIPRO_SUBS_SHIFT = mapOf(
+        "q" to "ং", "w" to "ও", "e" to "ঐ", "r" to "ড়", "t" to "ট",
+        "y" to "য়", "u" to "ঊ", "i" to "ঈ", "o" to "ঔ", "p" to "প",
+        "a" to "আ", "s" to "ষ", "d" to "ড", "f" to "ফ", "g" to "গ",
+        "h" to "ঃ", "j" to "জ", "k" to "ক", "l" to "ল",
+        "z" to "য", "x" to "ক্স", "c" to "ছ", "v" to "ভ", "b" to "ব",
+        "n" to "ণ", "m" to "ম",
+    )
+
+    private fun key(
+        code: Int,
+        label: String,
+        width: Float = 1.0f,
+        contentDescription: String = "",
+        shiftLabel: String? = null,
+        subLabel: String? = null,
+        shiftSubLabel: String? = null,
+        role: KeyRole = KeyRole.NORMAL,
+    ) = Key(
+        primaryCode = code,
+        label = label,
+        width = width,
+        contentDescription = contentDescription,
+        shiftLabel = shiftLabel,
+        subLabel = subLabel,
+        shiftSubLabel = shiftSubLabel,
+        role = role,
+    )
+
+    private fun buildLaptopRows(
+        spaceLabel: String,
+        subsNormal: Map<String, String>? = null,
+        subsShift: Map<String, String>? = null,
+    ): List<List<Key>> {
+        fun letter(code: Int, ch: String): Key = key(
+            code = code,
+            label = ch,
+            contentDescription = ch,
+            subLabel = subsNormal?.get(ch),
+            shiftSubLabel = subsShift?.get(ch),
+        )
+
+        return listOf(
+            // Row 1: ` 1 2 3 4 5 6 7 8 9 0 - = Backspace
+            listOf(
+                key(KeyEvent.KEYCODE_GRAVE, "`", shiftLabel = "~", contentDescription = "Grave"),
+                key(KeyEvent.KEYCODE_1, "1", shiftLabel = "!"),
+                key(KeyEvent.KEYCODE_2, "2", shiftLabel = "@"),
+                key(KeyEvent.KEYCODE_3, "3", shiftLabel = "#"),
+                key(KeyEvent.KEYCODE_4, "4", shiftLabel = "$"),
+                key(KeyEvent.KEYCODE_5, "5", shiftLabel = "%"),
+                key(KeyEvent.KEYCODE_6, "6", shiftLabel = "^"),
+                key(KeyEvent.KEYCODE_7, "7", shiftLabel = "&"),
+                key(KeyEvent.KEYCODE_8, "8", shiftLabel = "*"),
+                key(KeyEvent.KEYCODE_9, "9", shiftLabel = "("),
+                key(KeyEvent.KEYCODE_0, "0", shiftLabel = ")"),
+                key(KeyEvent.KEYCODE_MINUS, "-", shiftLabel = "_", contentDescription = "Minus"),
+                key(KeyEvent.KEYCODE_EQUALS, "=", shiftLabel = "+", contentDescription = "Equals"),
+                key(KeyEvent.KEYCODE_DEL, "⌫", 1.65f, "Delete", role = KeyRole.ACTION),
+            ),
+            // Row 2: Tab + Q..P + [ ] \
+            listOf(
+                key(KeyEvent.KEYCODE_TAB, "Tab", 1.45f, "Tab", role = KeyRole.ACTION),
+                letter(KeyEvent.KEYCODE_Q, "q"),
+                letter(KeyEvent.KEYCODE_W, "w"),
+                letter(KeyEvent.KEYCODE_E, "e"),
+                letter(KeyEvent.KEYCODE_R, "r"),
+                letter(KeyEvent.KEYCODE_T, "t"),
+                letter(KeyEvent.KEYCODE_Y, "y"),
+                letter(KeyEvent.KEYCODE_U, "u"),
+                letter(KeyEvent.KEYCODE_I, "i"),
+                letter(KeyEvent.KEYCODE_O, "o"),
+                letter(KeyEvent.KEYCODE_P, "p"),
+                key(KeyEvent.KEYCODE_LEFT_BRACKET, "[", shiftLabel = "{", contentDescription = "Left bracket"),
+                key(KeyEvent.KEYCODE_RIGHT_BRACKET, "]", shiftLabel = "}", contentDescription = "Right bracket"),
+                key(KeyEvent.KEYCODE_BACKSLASH, "\\", shiftLabel = "|", contentDescription = "Backslash"),
+            ),
+            // Row 3: Caps Lock + A..L + ; ' + Enter
+            listOf(
+                key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps", 1.65f, "Caps Lock", role = KeyRole.ACTION),
+                letter(KeyEvent.KEYCODE_A, "a"),
+                letter(KeyEvent.KEYCODE_S, "s"),
+                letter(KeyEvent.KEYCODE_D, "d"),
+                letter(KeyEvent.KEYCODE_F, "f"),
+                letter(KeyEvent.KEYCODE_G, "g"),
+                letter(KeyEvent.KEYCODE_H, "h"),
+                letter(KeyEvent.KEYCODE_J, "j"),
+                letter(KeyEvent.KEYCODE_K, "k"),
+                letter(KeyEvent.KEYCODE_L, "l"),
+                key(KeyEvent.KEYCODE_SEMICOLON, ";", shiftLabel = ":", contentDescription = "Semicolon"),
+                key(KeyEvent.KEYCODE_APOSTROPHE, "'", shiftLabel = "\"", contentDescription = "Apostrophe"),
+                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.85f, "Enter", role = KeyRole.PRIMARY),
+            ),
+            // Row 4: Left Shift + Z..M + , . / + Right Shift
+            listOf(
+                key(KeyEvent.KEYCODE_SHIFT_LEFT, "⇧", 1.9f, "Shift", role = KeyRole.ACTION),
+                letter(KeyEvent.KEYCODE_Z, "z"),
+                letter(KeyEvent.KEYCODE_X, "x"),
+                letter(KeyEvent.KEYCODE_C, "c"),
+                letter(KeyEvent.KEYCODE_V, "v"),
+                letter(KeyEvent.KEYCODE_B, "b"),
+                letter(KeyEvent.KEYCODE_N, "n"),
+                letter(KeyEvent.KEYCODE_M, "m"),
+                key(KeyEvent.KEYCODE_COMMA, ",", shiftLabel = "<", contentDescription = "Comma"),
+                key(KeyEvent.KEYCODE_PERIOD, ".", shiftLabel = ">", contentDescription = "Period"),
+                key(KeyEvent.KEYCODE_SLASH, "/", shiftLabel = "?", contentDescription = "Slash"),
+                key(KeyEvent.KEYCODE_SHIFT_RIGHT, "⇧", 1.9f, "Shift", role = KeyRole.ACTION),
+            ),
+            // Row 5: Ctrl + Emoji + Alt + Space + AltGr + Inverted-T
+            listOf(
+                key(KeyEvent.KEYCODE_CTRL_LEFT, "Ctrl", 1.2f, "Control", role = KeyRole.ACTION),
+                key(ShantiKeyCodes.EMOJI, "Emoji", 1.1f, "Emoji", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_ALT_LEFT, "Alt", 1.05f, "Alt", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_SPACE, spaceLabel, 5.1f, "Space, swipe to switch layout", role = KeyRole.SPACE),
+                key(KeyEvent.KEYCODE_ALT_RIGHT, "AltGr", 1.2f, "AltGr", role = KeyRole.ACTION),
+                key(ShantiKeyCodes.INVERTED_T, "", 2.85f, "Arrow navigation cluster", role = KeyRole.INVERTED_T_CLUSTER),
+            ),
+        )
+    }
+
+    fun phoneticAvro(): KeyboardLayout = KeyboardLayout(
+        name = "Avro Phonetic",
+        rows = buildLaptopRows("Avro Phonetic", AVRO_SUBS_NORMAL, AVRO_SUBS_SHIFT),
+    )
+
+    fun phoneticKhipro(): KeyboardLayout = KeyboardLayout(
+        name = "Khipro",
+        rows = buildLaptopRows("Khipro", KHIPRO_SUBS_NORMAL, KHIPRO_SUBS_SHIFT),
+    )
+
+    val QWERTY_PHONETIC: KeyboardLayout = phoneticAvro()
+
+    val QWERTY_LATIN: KeyboardLayout = KeyboardLayout(
+        name = "English QWERTY",
+        rows = buildLaptopRows("English QWERTY"),
         directOutput = true,
     )
 
     val QWERTY_SYMBOLS = KeyboardLayout(
         name = "Symbols",
-        // Digit and symbol keycaps are their own output; committing the label
-        // avoids routing Android keycodes through the phonetic engine.
         directOutput = true,
         rows = listOf(
             listOf(
@@ -136,7 +267,7 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_0, "0"),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_SHIFT_LEFT, "ABC", 1.5f, "Alphabet"),
+                key(KeyEvent.KEYCODE_SHIFT_LEFT, "ABC", 1.5f, "Alphabet", role = KeyRole.ACTION),
                 key(KeyEvent.KEYCODE_PERIOD, "."),
                 key(KeyEvent.KEYCODE_COMMA, ","),
                 key(KeyEvent.KEYCODE_AT, "@"),
@@ -144,12 +275,12 @@ object DefaultLayouts {
                 key(KeyEvent.KEYCODE_PLUS, "+"),
                 key(KeyEvent.KEYCODE_MINUS, "-"),
                 key(KeyEvent.KEYCODE_EQUALS, "="),
-                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f, "Delete"),
+                key(KeyEvent.KEYCODE_DEL, "⌫", 1.5f, "Delete", role = KeyRole.ACTION),
             ),
             listOf(
-                key(KeyEvent.KEYCODE_ALT_RIGHT, "abc", 1.5f, "Alphabet"),
-                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f, "Space"),
-                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter"),
+                key(KeyEvent.KEYCODE_ALT_RIGHT, "abc", 1.5f, "Alphabet", role = KeyRole.ACTION),
+                key(KeyEvent.KEYCODE_SPACE, "space", 4.0f, "Space", role = KeyRole.SPACE),
+                key(KeyEvent.KEYCODE_ENTER, "⏎", 1.5f, "Enter", role = KeyRole.PRIMARY),
             ),
         ),
     )

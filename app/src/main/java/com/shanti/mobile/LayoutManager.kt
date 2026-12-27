@@ -5,7 +5,6 @@ import android.content.res.AssetManager
 import android.view.KeyEvent
 import androidx.preference.PreferenceManager
 import com.shanti.mobile.jni.JniBridge
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -64,11 +63,17 @@ class LayoutManager private constructor(
         private val SPECIAL_CODES = setOf(
             KeyEvent.KEYCODE_SHIFT_LEFT,
             KeyEvent.KEYCODE_SHIFT_RIGHT,
+            KeyEvent.KEYCODE_CAPS_LOCK,
+            KeyEvent.KEYCODE_TAB,
+            KeyEvent.KEYCODE_CTRL_LEFT,
+            KeyEvent.KEYCODE_ALT_LEFT,
             KeyEvent.KEYCODE_ALT_RIGHT,
             KeyEvent.KEYCODE_DEL,
             KeyEvent.KEYCODE_SPACE,
             KeyEvent.KEYCODE_ENTER,
             KeyEvent.KEYCODE_NUMPAD_ENTER,
+            ShantiKeyCodes.EMOJI,
+            ShantiKeyCodes.INVERTED_T,
         )
     }
 
@@ -80,14 +85,13 @@ class LayoutManager private constructor(
         currentLayout = prefs.getString("layout", "avrophonetic") ?: "avrophonetic"
         if (currentLayout !in layouts) currentLayout = "avrophonetic"
 
-        // Load dictionary for candidate suggestions.
-        val dictJson = loadJsonArrayAsset("dictionary.json")
+        // Load dictionary for candidate suggestions. The asset groups words
+        // by phonetic key, so flatten the groups into one word list.
+        val dictJson = runCatching {
+            assetManager.open("dictionary.json").bufferedReader().use { it.readText() }
+        }.getOrNull()
         if (dictJson != null) {
-            val words = mutableListOf<String>()
-            for (i in 0 until dictJson.length()) {
-                words.add(dictJson.getString(i))
-            }
-            jniBridge.setDictionary(words)
+            jniBridge.setDictionary(DictionaryWords.parse(dictJson))
         }
     }
 
@@ -168,20 +172,24 @@ class LayoutManager private constructor(
     /** Build the key grid for a layout id. */
     fun buildKeyboardLayout(id: String): KeyboardLayout {
         if (id == "en_qwerty") return DefaultLayouts.QWERTY_LATIN
-        val entry = layouts[id] ?: return DefaultLayouts.QWERTY_PHONETIC
-        if (entry.phonetic) return DefaultLayouts.QWERTY_PHONETIC
+        val entry = layouts[id] ?: return DefaultLayouts.phoneticAvro()
+        if (entry.phonetic) {
+            return if (id == "khipro") DefaultLayouts.phoneticKhipro() else DefaultLayouts.phoneticAvro()
+        }
         return buildFixedLayout(entry)
     }
 
     private fun buildFixedLayout(entry: Entry): KeyboardLayout {
-        val rows = DefaultLayouts.QWERTY_PHONETIC.rows.map { row ->
+        val rows = DefaultLayouts.QWERTY_LATIN.rows.map { row ->
             row.map { key ->
-                if (key.primaryCode in SPECIAL_CODES) {
+                if (key.primaryCode == KeyEvent.KEYCODE_SPACE) {
+                    key.copy(label = entry.displayName)
+                } else if (key.primaryCode in SPECIAL_CODES) {
                     key
                 } else {
                     val name = AndroidKeyNames.nameFor(key.primaryCode)
                     if (name == null) {
-                        key
+                        key.copy(subLabel = null, shiftSubLabel = null)
                     } else {
                         val upper = AndroidKeyNames.nameFor(key.primaryCode, shifted = true) ?: name
                         val normal = jniBridge.layoutOutput(entry.id, name, false)
@@ -194,6 +202,8 @@ class LayoutManager private constructor(
                             outputShift = shift.ifEmpty { null },
                             outputAltGr = alt.ifEmpty { null },
                             outputShiftAltGr = altShift.ifEmpty { null },
+                            subLabel = null,
+                            shiftSubLabel = null,
                         )
                     }
                 }
@@ -221,15 +231,6 @@ class LayoutManager private constructor(
     fun loadJsonAsset(fileName: String): JSONObject? {
         return try {
             assetManager.open(fileName).bufferedReader().use { it.readText() }.let { JSONObject(it) }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    /** Load a JSON array asset file. */
-    fun loadJsonArrayAsset(fileName: String): JSONArray? {
-        return try {
-            assetManager.open(fileName).bufferedReader().use { it.readText() }.let { JSONArray(it) }
         } catch (_: Exception) {
             null
         }

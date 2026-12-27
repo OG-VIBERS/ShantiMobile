@@ -77,9 +77,12 @@ object AndroidKeyNames {
      * The single Latin character for a phonetic key, or null for named and
      * special keys. The engine takes characters, not Android keycodes, so
      * `KEYCODE_A` (29) must become `'a'`, never the control character 29.
+     *
+     * When [shifted] is true, letters return uppercase `'A'`–`'Z'` so
+     * case-sensitive Avro/Khipro rules (e.g. `T` -> `ট`, `D` -> `ড`) trigger.
      */
-    fun latinCharFor(primaryCode: Int): Char? {
-        val name = nameFor(primaryCode) ?: return null
+    fun latinCharFor(primaryCode: Int, shifted: Boolean = false): Char? {
+        val name = nameFor(primaryCode, shifted = shifted) ?: return null
         return if (name.length == 1) name[0] else null
     }
 }

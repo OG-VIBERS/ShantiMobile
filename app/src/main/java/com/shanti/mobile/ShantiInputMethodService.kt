@@ -37,6 +37,8 @@ class ShantiInputMethodService : InputMethodService() {
     private var showCandidateWindow = true
     private var cachedSubtypeExtra: String? = null
     private var isShifted = false
+    private var isCapsLock = false
+    private var isCtrl = false
     private var isAltGr = false
 
     override fun onCreate() {
@@ -47,10 +49,25 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val container = LinearLayout(this).apply {
+        val density = resources.displayMetrics.density
+        val themed = com.google.android.material.color.DynamicColors.wrapContextIfAvailable(
+            android.view.ContextThemeWrapper(this, R.style.Theme_ShantiMobile),
+        )
+        val containerBg = themed.theme.obtainStyledAttributes(
+            intArrayOf(com.google.android.material.R.attr.colorSurfaceContainer),
+        ).use { ta ->
+            val isNight = (resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
+        }
+
+        val container = LinearLayout(themed).apply {
             orientation = LinearLayout.VERTICAL
-            // The IME window is edge-to-edge (it draws behind the gesture
-            // navigation bar), so reserve the bottom inset here.
+            setBackgroundColor(containerBg)
+            // Reserve navigation bar height plus extra clearance for the system
+            // dismiss chevron and IME switcher icons.
+            val extraBottomPx = (14f * density).toInt()
             setOnApplyWindowInsetsListener { view, insets ->
                 val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     insets.getInsets(WindowInsets.Type.navigationBars()).bottom
@@ -58,12 +75,12 @@ class ShantiInputMethodService : InputMethodService() {
                     @Suppress("DEPRECATION")
                     insets.systemWindowInsetBottom
                 }
-                view.setPadding(0, 0, 0, bottom)
+                view.setPadding(0, 0, 0, bottom + extraBottomPx)
                 insets
             }
         }
 
-        candidatesView = CandidatesView(this, null).apply {
+        candidatesView = CandidatesView(themed, null).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -74,7 +91,7 @@ class ShantiInputMethodService : InputMethodService() {
             }
         }
 
-        keyboardView = KeyboardView(this, null).apply {
+        keyboardView = KeyboardView(themed, null).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -88,10 +105,16 @@ class ShantiInputMethodService : InputMethodService() {
                 override fun onText(text: CharSequence) {
                     handleTextInput(text.toString())
                 }
-                override fun swipeLeft() { swipeGesture(SwipeDirection.Left) }
-                override fun swipeRight() { swipeGesture(SwipeDirection.Right) }
-                override fun swipeUp() { swipeGesture(SwipeDirection.Up) }
-                override fun swipeDown() { swipeGesture(SwipeDirection.Down) }
+                override fun onSpaceSwipe(delta: Int) {
+                    cycleLayoutOnSwipe(delta)
+                }
+                override fun onNavigate(direction: NavDirection) {
+                    navigateCursor(direction)
+                }
+                override fun swipeLeft() { swipeGesture() }
+                override fun swipeRight() { swipeGesture() }
+                override fun swipeUp() { swipeGesture() }
+                override fun swipeDown() { swipeGesture() }
             })
         }
 
@@ -126,6 +149,7 @@ class ShantiInputMethodService : InputMethodService() {
         keyboardView.setNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER)
 
         jniBridge.setInputConnection(currentInputConnection)
+        resetModifiers()
         applyPreferences()
         applySubtypeOrSavedLayout()
         updateCandidates()
@@ -140,8 +164,30 @@ class ShantiInputMethodService : InputMethodService() {
             jniBridge.clearComposing()
             candidatesView.clear()
         }
+        resetModifiers()
         applySubtypeOrSavedLayout(newSubtype.extraValue)
         updateCandidates()
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(
+            oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd,
+        )
+        // The editor dropped our composing region (hardware delete, select-all,
+        // cursor move, field clear). Drop the engine word too, otherwise the
+        // next keystroke appends to stale input.
+        if (candidatesStart < 0 && candidatesEnd < 0 && jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.clearComposing()
+            if (::candidatesView.isInitialized) candidatesView.clear()
+            updateCandidates()
+        }
     }
 
     override fun onFinishInput() {
@@ -200,27 +246,185 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun onKeyTap(primaryCode: Int, keyCode: Int) {
+        if (isCtrl && handleCtrlShortcut(keyCode)) {
+            isCtrl = false
+            keyboardView.setCtrl(false)
+            return
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> {
                 isShifted = !isShifted
                 keyboardView.setShifted(isShifted)
             }
+            KeyEvent.KEYCODE_CAPS_LOCK -> {
+                isCapsLock = !isCapsLock
+                keyboardView.setCapsLock(isCapsLock)
+            }
+            KeyEvent.KEYCODE_CTRL_LEFT -> {
+                isCtrl = !isCtrl
+                keyboardView.setCtrl(isCtrl)
+            }
             KeyEvent.KEYCODE_ALT_RIGHT -> {
                 isAltGr = !isAltGr
                 keyboardView.setAltGr(isAltGr)
             }
+            KeyEvent.KEYCODE_ALT_LEFT -> Unit
+            KeyEvent.KEYCODE_TAB -> sendTabKey()
+            ShantiKeyCodes.EMOJI -> onEmojiToggle()
             KeyEvent.KEYCODE_DEL -> handleBackspace()
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> handleEnter()
             KeyEvent.KEYCODE_SPACE -> handleSpace()
             KeyEvent.KEYCODE_LANGUAGE_SWITCH -> switchSubtype()
             else -> {
-                val ch = AndroidKeyNames.latinCharFor(primaryCode)
+                val shiftedPunct = if (isShifted) shiftedPunctuationFor(primaryCode) else null
+                if (shiftedPunct != null) {
+                    handleTextInput(shiftedPunct)
+                    return
+                }
+                val alphaUpper = isShifted != isCapsLock
+                val ch = AndroidKeyNames.latinCharFor(primaryCode, shifted = alphaUpper)
                 if (ch != null) {
                     handleKeyResult(jniBridge.keyDown("char", ch))
+                    clearOneShotShift()
                     updateCandidates()
+                } else {
+                    val punct = unshiftedPunctuationFor(primaryCode)
+                    if (punct != null) {
+                        handleTextInput(punct)
+                    }
                 }
             }
         }
+    }
+
+    private fun handleCtrlShortcut(keyCode: Int): Boolean {
+        val ic = currentInputConnection ?: return false
+        val actionId = when (keyCode) {
+            KeyEvent.KEYCODE_C -> android.R.id.copy
+            KeyEvent.KEYCODE_V -> android.R.id.paste
+            KeyEvent.KEYCODE_X -> android.R.id.cut
+            KeyEvent.KEYCODE_A -> android.R.id.selectAll
+            KeyEvent.KEYCODE_Z -> android.R.id.undo
+            else -> return false
+        }
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+        }
+        ic.performContextMenuAction(actionId)
+        updateCandidates()
+        return true
+    }
+
+    private fun sendTabKey() {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+        }
+        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB))
+        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_TAB))
+        updateCandidates()
+    }
+
+    /** Phase 2 hook: Emoji picker panel toggled from the Row 5 Emoji key. */
+    private fun onEmojiToggle() {
+        // Emoji panel UI will be attached in Phase 2.
+    }
+
+    private fun navigateCursor(direction: NavDirection) {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+            updateCandidates()
+        }
+        val keyCode = when (direction) {
+            NavDirection.LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
+            NavDirection.RIGHT -> KeyEvent.KEYCODE_DPAD_RIGHT
+            NavDirection.UP -> KeyEvent.KEYCODE_DPAD_UP
+            NavDirection.DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
+        }
+        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    /**
+     * Spacebar horizontal swipe: finish any live preedit, reset modifiers,
+     * and cycle layouts (preferring Android subtypes, falling back to direct
+     * layout cycling when only one subtype is enabled).
+     */
+    private fun cycleLayoutOnSwipe(delta: Int) {
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            candidatesView.clear()
+        }
+        resetModifiers()
+        val ids = layoutManager.layoutIds + "en_qwerty"
+        if (ids.size <= 1) return
+        val currentId = if (keyboardView.isShown && SubtypeMapping.isEnglish(currentSubtypeExtra())) {
+            "en_qwerty"
+        } else {
+            layoutManager.currentLayout
+        }
+        val idx = ids.indexOf(currentId).let { if (it < 0) 0 else it }
+        val nextId = ids[(idx + delta + ids.size) % ids.size]
+        if (nextId == "en_qwerty") {
+            keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
+        } else {
+            layoutManager.select(nextId, persist = true)
+            keyboardView.setLayout(layoutManager.buildKeyboardLayout(nextId))
+        }
+        updateCandidates()
+    }
+
+    private fun clearOneShotShift() {
+        if (isShifted) {
+            isShifted = false
+            keyboardView.setShifted(false)
+        }
+    }
+
+    private fun shiftedPunctuationFor(keyCode: Int): String? = when (keyCode) {
+        KeyEvent.KEYCODE_GRAVE -> "~"
+        KeyEvent.KEYCODE_1 -> "!"
+        KeyEvent.KEYCODE_2 -> "@"
+        KeyEvent.KEYCODE_3 -> "#"
+        KeyEvent.KEYCODE_4 -> "$"
+        KeyEvent.KEYCODE_5 -> "%"
+        KeyEvent.KEYCODE_6 -> "^"
+        KeyEvent.KEYCODE_7 -> "&"
+        KeyEvent.KEYCODE_8 -> "*"
+        KeyEvent.KEYCODE_9 -> "("
+        KeyEvent.KEYCODE_0 -> ")"
+        KeyEvent.KEYCODE_MINUS -> "_"
+        KeyEvent.KEYCODE_EQUALS -> "+"
+        KeyEvent.KEYCODE_LEFT_BRACKET -> "{"
+        KeyEvent.KEYCODE_RIGHT_BRACKET -> "}"
+        KeyEvent.KEYCODE_BACKSLASH -> "|"
+        KeyEvent.KEYCODE_SEMICOLON -> ":"
+        KeyEvent.KEYCODE_APOSTROPHE -> "\""
+        KeyEvent.KEYCODE_COMMA -> "<"
+        KeyEvent.KEYCODE_PERIOD -> ">"
+        KeyEvent.KEYCODE_SLASH -> "?"
+        else -> null
+    }
+
+    private fun unshiftedPunctuationFor(keyCode: Int): String? = when (keyCode) {
+        KeyEvent.KEYCODE_GRAVE -> "`"
+        KeyEvent.KEYCODE_MINUS -> "-"
+        KeyEvent.KEYCODE_EQUALS -> "="
+        KeyEvent.KEYCODE_LEFT_BRACKET -> "["
+        KeyEvent.KEYCODE_RIGHT_BRACKET -> "]"
+        KeyEvent.KEYCODE_BACKSLASH -> "\\"
+        KeyEvent.KEYCODE_SEMICOLON -> ";"
+        KeyEvent.KEYCODE_APOSTROPHE -> "'"
+        KeyEvent.KEYCODE_COMMA -> ","
+        KeyEvent.KEYCODE_PERIOD -> "."
+        KeyEvent.KEYCODE_SLASH -> "/"
+        else -> null
     }
 
     /**
@@ -233,7 +437,20 @@ class ShantiInputMethodService : InputMethodService() {
             jniBridge.clearComposing()
             candidatesView.clear()
         }
+        resetModifiers()
         switchToNextInputMethod(true)
+    }
+
+    /** Modifiers are per-word, not per-layout: drop them on a layout change. */
+    private fun resetModifiers() {
+        isShifted = false
+        isCapsLock = false
+        isCtrl = false
+        isAltGr = false
+        keyboardView.setShifted(false)
+        keyboardView.setCapsLock(false)
+        keyboardView.setCtrl(false)
+        keyboardView.setAltGr(false)
     }
 
     /**
@@ -320,6 +537,7 @@ class ShantiInputMethodService : InputMethodService() {
             jniBridge.clearComposing()
         }
         jniBridge.commitText(text)
+        clearOneShotShift()
         updateCandidates()
     }
 
@@ -331,8 +549,7 @@ class ShantiInputMethodService : InputMethodService() {
         updateCandidates()
     }
 
-    private fun swipeGesture(direction: SwipeDirection) {
-        // Swipe gestures are handled at Kotlin level; no JNI call needed.
+    private fun swipeGesture() {
         updateCandidates()
     }
 

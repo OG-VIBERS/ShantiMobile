@@ -17,6 +17,9 @@
         <item name="colorOnTertiaryContainer">@color/m3_refOnTertiaryContainer</item>
         <item name="colorSurface">@color/m3_refSurface</item>
         <item name="colorOnSurface">@color/m3_refOnSurface</item>
+        <item name="colorSurfaceContainer">@color/m3_refSurfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_refSurfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/m3_refSurfaceContainerHighest</item>
         <item name="colorOutline">@color/m3_refOutline</item>
         <item name="colorOutlineVariant">@color/m3_refOutlineVariant</item>
     </style>

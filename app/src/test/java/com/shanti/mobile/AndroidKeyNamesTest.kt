@@ -28,6 +28,8 @@ class AndroidKeyNamesTest {
     @Test
     fun phoneticCharsUseLatinLetters() {
         assertEquals('a', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_A))
+        assertEquals('A', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_A, shifted = true))
+        assertEquals('T', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_T, shifted = true))
         assertEquals('q', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_Q))
         assertEquals('z', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_Z))
         assertEquals('1', AndroidKeyNames.latinCharFor(KeyEvent.KEYCODE_1))

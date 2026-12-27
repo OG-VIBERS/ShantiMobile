@@ -72,8 +72,8 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | M6 | Emoji panel | Built-in emoji picker | Popup grid above candidates |
 | M7 | Clipboard manager | History of copied text with pin/unpin | `ClipboardManager` + Room/DataStore history |
 | M8 | Voice typing | Speech-to-text via system recognizer | `SpeechRecognizer` intent, microphone permission |
-| M9 | Text-editing panel | Directional arrows, select/cut/copy/paste/undo/redo | Floating toolbar over candidates |
-| M10 | Globe / spacebar layout switching | Quick toggle between enabled layouts | `switchToNextInputMethod()` / long-press space |
+| M9 | Text-editing / cursor navigation | Inverted-T arrow cluster on Row 5 (tap, swipe, variable-speed joystick; up/down move lines) plus `Ctrl+C`/`V`/`X`/`Z`/`A` shortcuts | `KeyboardView` Inverted-T cluster + `DPAD_*` / `performContextMenuAction` |
+| M10 | Spacebar swipe layout switching | Horizontal swipe on Spacebar cycles enabled layouts; Row 5 slot holds Emoji button | `Space` swipe gesture → `switchToNextInputMethod()` / layout cycle |
 | M11 | Input-type-aware views | Password hides text, number shows numeric pad | `EditorInfo.inputType` checks in `onStartInputView` |
 | M12 | Fullscreen / landscape handling | Adapt to orientation, don't exceed 50% screen non-fullscreen | `onEvaluateFullscreenMode()`, `onEvaluateInputViewShown()` |
 | M13 | App-level settings activity | Launcher icon + settings page | `ACTION_MAIN` activity, `android:settingsActivity` |
@@ -97,7 +97,14 @@ ShantiMobile uses **Material 3 (Material You)** instead of the desktop's GTK4/li
 - **Minimum touch target:** 48×48dp for every key and candidate chip (Material Design accessibility requirement).
 - **Key gaps:** `horizontalGap`/`verticalGap` add dead zones between keys that still count toward touch area; visual key size can be smaller than touch area.
 - **Keyboard height:** Occupies ≤ 50% of screen in non-fullscreen mode; fullscreen allowed in landscape per `onEvaluateFullscreenMode()`.
-- **Candidate bar:** Fixed-height surface at the top of the keyboard; composing/keyname strip above candidates, horizontally scrolling candidate cells, dismiss (X) leading, chevron trailing.
+- **Candidate bar:** Fixed-height surface at the top of the keyboard (no separate control topbar above it); horizontally scrolling candidate chips, leading dismiss (X), trailing inline Clipboard/Mic icons (Phase 2) and expand chevron.
+- **Laptop QWERTY layout (5 rows):**
+  - Row 1: `` ` ~ ``, `1 !`–`0 )`, `- _`, `= +`, and top-right Backspace.
+  - Row 2: `Tab`, `q`–`p`, `[ {`, `] }`, `\ |`.
+  - Row 3: `Caps Lock` (with active indicator dot), `a`–`l`, `; :`, `' "`, and home-row `Enter`.
+  - Row 4: Left `Shift`, `z`–`m`, `, <`, `. >`, `/ ?`, and Right `Shift`.
+  - Row 5: `Ctrl`, `Emoji`, `Alt`, `Space` (horizontal swipe switches layout), `AltGr`, and an Inverted-T arrow cluster (`Left` | stacked `Up`/`Down` | `Right`) supporting tap, swipe, and variable-speed joystick cursor navigation (`Up`/`Down` move between lines; `Left`/`Right` move characters).
+- **Sub-legends:** Phonetic layouts (Avro Phonetic, Khipro) show Bangla character hints as small top-right sub-legends on letter keys (updating for Shift/Caps Lock). Fixed Bangla layouts show only Bangla keycaps (no English sub-labels).
 - **Orientation:** Portrait and landscape both supported; layout scales via `Configuration` changes handled by `configChanges`.
 
 ### 3.3 Components
@@ -217,7 +224,7 @@ All retained engine/data attribution goes to OpenBangla Keyboard and `riti` cont
 
 ## 7. Open questions (resolve before full implementation)
 
-1. UI toolkit: custom Android `View` vs Jetpack Compose for the keyboard surface (Compose used by NexKey/Kiebord/Jolpai; custom View by AOSP samples).
+1. UI toolkit: **Resolved** — keep custom Android `View` (`KeyboardView` / `CandidatesView`) for the keyboard surface to match the existing working APK and avoid Compose migration overhead.
 2. Whether to vendor `riti` as a git submodule, path dependency, or copy source (desktop uses submodule `src/engine/riti`).
 3. Exact `minSdk`/`targetSdk` and NDK version to pin (recommend minSdk 24, targetSdk 36, NDK r28 LTS).
 4. CI location and whether instrumented (device/emulator) tests are required vs host unit tests only.

@@ -3,6 +3,12 @@
 ## [Unreleased]
 
 ### Added
+- 5-row laptop QWERTY layout across phonetic, fixed, and English layouts: number/punctuation row with top-right Backspace, Tab, Caps Lock (with active indicator dot), home-row Enter, Left/Right Shift, Ctrl, Emoji slot, Alt, Spacebar, AltGr, and Inverted-T arrow cluster
+- Bangla phonetic sub-character hints on Avro Phonetic and Khipro letter keys (normal and Shift layers); fixed layouts omit English sub-labels
+- Inverted-T arrow cluster with tap, swipe, and variable-speed joystick cursor navigation (`DPAD_LEFT/RIGHT/UP/DOWN`; up/down move lines, left/right move characters)
+- Spacebar horizontal swipe cycles layouts (falling back to direct layout switching when only one Android subtype is enabled)
+- Working laptop `Ctrl+C`, `Ctrl+V`, `Ctrl+X`, `Ctrl+A`, `Ctrl+Z`, and `Tab` actions in `ShantiInputMethodService`
+- JVM unit tests in `JoystickNavTest` and `KeyboardLayoutTest`, plus expanded `AndroidKeyNamesTest` and `KeyDispatchTest`
 - Top candidate row inside the IME input view (above the keys), with inline composing via `setComposingText`; Space/Enter/Backspace commit or delete in Kotlin after the engine result
 - Globe key in the bottom row cycles the enabled subtypes (`supportsSwitchingToNextInputMethod`)
 - Layout selector, read-only keycap preview (Normal/AltGr + Shift), and fixed-layout install through the system file picker in settings

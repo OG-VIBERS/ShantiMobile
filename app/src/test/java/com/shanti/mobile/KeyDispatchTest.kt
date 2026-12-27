@@ -27,6 +27,12 @@ class KeyDispatchTest {
         assertEquals(KeyAction.KEY, KeyDispatch.actionFor(del, layout, hasOutput = false))
         val enter = Key(KeyEvent.KEYCODE_ENTER, "⏎")
         assertEquals(KeyAction.KEY, KeyDispatch.actionFor(enter, layout, hasOutput = false))
+        val caps = Key(KeyEvent.KEYCODE_CAPS_LOCK, "Caps")
+        assertEquals(KeyAction.KEY, KeyDispatch.actionFor(caps, layout, hasOutput = false))
+        val tab = Key(KeyEvent.KEYCODE_TAB, "Tab")
+        assertEquals(KeyAction.KEY, KeyDispatch.actionFor(tab, layout, hasOutput = false))
+        val emoji = Key(ShantiKeyCodes.EMOJI, "Emoji")
+        assertEquals(KeyAction.KEY, KeyDispatch.actionFor(emoji, layout, hasOutput = false))
     }
 
     @Test

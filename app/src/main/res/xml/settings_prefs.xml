@@ -160,9 +160,9 @@
 
     <PreferenceCategory android:title="Fixed Layout">
         <SwitchPreference
-            android:key="show_previous_window"
-            android:title="Show previous window"
-            android:summary="Shows previous-window suggestions for fixed layouts"
+            android:key="show_preview_window"
+            android:title="Show preview window"
+            android:summary="Shows preview-window suggestions for fixed layouts"
             android:defaultValue="false" />
 
         <SwitchPreference
@@ -212,9 +212,9 @@
             android:defaultValue="false" />
 
         <SwitchPreference
-            android:key="enter_closes_prev_window"
-            android:title="Enter key closes previous window"
-            android:summary="Closes the previous-window suggestion list when you press Enter"
+            android:key="enter_closes_preview_window"
+            android:title="Enter key closes preview window"
+            android:summary="Closes the preview-window suggestion list when you press Enter"
             android:defaultValue="true" />
 
         <ListPreference

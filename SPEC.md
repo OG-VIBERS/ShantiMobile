@@ -34,7 +34,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 | T20 | Traditional kar joining | Settings → Fixed → Traditional kar joining | Toggle, applied by fixed-layout engine | Yes |
 | T21 | Modern or old kar order | Settings → Fixed → Kar order | Toggle, applied by fixed-layout engine | Yes |
 | T22 | Number pad support | Settings → Fixed → Number pad | Numeric row/panel toggle | Yes |
-| T23 | Previous-window suggestions | Settings → General → Enter key closes previous window + Fixed → Show previous window | Toggle, context-aware suggestions | Yes |
+| T23 | Preview-window suggestions | Settings → General → Enter key closes preview window + Fixed → Show preview window | Toggle, context-aware suggestions | Yes |
 | T24 | Layout viewer (painted keycaps) | Top bar → View layout → Normal/AltGr | Settings → Layout preview screen (Normal + Shift/AltGr) | Yes |
 | T25 | Install layout — import .avrolayout / .json | Settings → Install a layout | Asset picker → import to internal files dir | Yes |
 | T26 | Settings save as you change (no Apply button) | All settings | DataStore/SharedPreferences, write-on-change | Yes |
@@ -124,7 +124,7 @@ When a physical keyboard is active and the on-screen keys toggle is `false`, hid
 | Scope | Hardware key handling & parity behavior |
 |-------|-----------------------------------------|
 | Phonetic (`T1` Avro, `T2` Khipro) | Intercept hardware `onKeyDown`/`onKeyUp`, feed `Shift`/`CapsLock`-aware Latin characters into `shanti-core` `okkhor`, render inline preedit via `setComposingText` + numbered candidates (`1`–`9`), support Latin-level `Backspace`, `Space`/`Enter` commit, and `Esc` cancel |
-| Fixed layouts (`T3`–`T8`, `T25` custom `.json`) | Map hardware `keyCode` + `Shift` + Right Alt (`AltGr`, `META_ALT_RIGHT_ON`) via `AndroidKeyNames` → `layoutOutput`; apply all fixed-layout transforms (`T17` auto vowel form, `T18` auto chandra position, `T19` old reph, `T20` traditional kar joining, `T21` modern/old kar order, `T23` previous-window suggestions) |
+| Fixed layouts (`T3`–`T8`, `T25` custom `.json`) | Map hardware `keyCode` + `Shift` + Right Alt (`AltGr`, `META_ALT_RIGHT_ON`) via `AndroidKeyNames` → `layoutOutput`; apply all fixed-layout transforms (`T17` auto vowel form, `T18` auto chandra position, `T19` old reph, `T20` traditional kar joining, `T21` modern/old kar order, `T23` preview-window suggestions) |
 | Number pad (`T22`) | Hardware `KEYCODE_NUMPAD_0`–`KEYCODE_NUMPAD_9` output Bangla digits (`০`–`৯`) when enabled on Bangla layouts, and ASCII digits (`0`–`9`) on English |
 | Text processing & encoding (`T9`, `T10`, `T13`, `T15`, `T16`) | Smart quoting (`T16`), AutoCorrect (`T15`), English suggestions (`T13`), and Unicode/ANSI encoding (`T9`/`T10`) apply identically to hardware keystrokes |
 | On-demand Layout Viewer (`T24`) | Hotkey (`Ctrl+Alt+L`) or the docked bar Layout Preview icon toggles a read-only painted keycap overlay with `Normal`, `Shift`, and `AltGr` layers for reference while typing |

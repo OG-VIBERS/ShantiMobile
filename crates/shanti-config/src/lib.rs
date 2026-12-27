@@ -18,13 +18,13 @@ pub mod section {
 
 /// Individual settings keys.
 pub mod key {
-    pub const ENTER_CLOSES_PREV_WINDOW: &str = "enter_closes_prev_window";
+    pub const ENTER_CLOSES_PREVIEW_WINDOW: &str = "enter_closes_preview_window";
     pub const SMART_QUOTING: &str = "smart_quoting";
     pub const CANDIDATE_ORIENTATION: &str = "candidate_orientation";
     pub const INCLUDE_ENGLISH: &str = "include_english";
     pub const ENCODING: &str = "encoding";
     pub const SHOW_CANDIDATE_WINDOW: &str = "show_candidate_window";
-    pub const SHOW_PREVIOUS_WINDOW: &str = "show_previous_window";
+    pub const SHOW_PREVIEW_WINDOW: &str = "show_preview_window";
     pub const AUTO_VOWEL_FORM: &str = "auto_vowel_form";
     pub const AUTO_CHANDRA_POSITION: &str = "auto_chandra_position";
     pub const OLD_REPH: &str = "old_reph";

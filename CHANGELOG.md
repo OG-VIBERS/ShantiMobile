@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 ### Added
+- Inline Clipboard and Mic buttons in the single top suggestion bar (no separate control topbar above candidates)
+- Built-in Material You `EmojiPanelView` (Smileys, Bangla, Gestures, Objects) toggled from the Row 5 Emoji key
+- Built-in `ClipboardPanelView` + `ClipboardHistory` (deduped, pinned-preserving, capped at 20) synced with `ClipboardManager`
+- Material 3 Dark theme (`values-night/colors.xml`), dynamic wallpaper color wrapping in `ShantiInputMethodService`, compact content-measured `CandidatesView`, and bottom gesture-bar clearance
+- `ClipboardHistoryTest` unit tests
 - 5-row laptop QWERTY layout across phonetic, fixed, and English layouts: number/punctuation row with top-right Backspace, Tab, Caps Lock (with active indicator dot), home-row Enter, Left/Right Shift, Ctrl, Emoji slot, Alt, Spacebar, AltGr, and Inverted-T arrow cluster
 - Bangla phonetic sub-character hints on Avro Phonetic and Khipro letter keys (normal and Shift layers); fixed layouts omit English sub-labels
 - Inverted-T arrow cluster with tap, swipe, and variable-speed joystick cursor navigation (`DPAD_LEFT/RIGHT/UP/DOWN`; up/down move lines, left/right move characters)

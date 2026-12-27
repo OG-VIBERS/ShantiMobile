@@ -1,15 +1,21 @@
 package com.shanti.mobile
 
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.preference.PreferenceManager
 import com.shanti.mobile.jni.JniBridge
@@ -32,6 +38,22 @@ class ShantiInputMethodService : InputMethodService() {
     private lateinit var layoutManager: LayoutManager
     private lateinit var keyboardView: KeyboardView
     private lateinit var candidatesView: CandidatesView
+    private lateinit var emojiPanelView: EmojiPanelView
+    private lateinit var clipboardPanelView: ClipboardPanelView
+    private lateinit var inlineClipboardBtn: ImageButton
+    private lateinit var clipboardManager: ClipboardManager
+    private val clipboardHistory = ClipboardHistory()
+    private var activePanel = ImePanel.KEYBOARD
+
+    private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
+        captureCurrentClip()
+    }
+
+    private enum class ImePanel { KEYBOARD, EMOJI, CLIPBOARD }
+
+    private var colorOnSurface = 0xFF1D1B20.toInt()
+    private var colorPrimaryContainer = 0xFFEADDFF.toInt()
+    private var colorOnPrimaryContainer = 0xFF21005D.toInt()
 
     private var currentEditorInfo: EditorInfo? = null
     private var showCandidateWindow = true
@@ -46,6 +68,9 @@ class ShantiInputMethodService : InputMethodService() {
         jniBridge = JniBridge.init(this)
         jniBridge.initEngine(filesDir.toString())
         layoutManager = LayoutManager.init(this)
+        clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboardManager.addPrimaryClipChangedListener(clipChangedListener)
+        captureCurrentClip()
     }
 
     override fun onCreateInputView(): View {
@@ -53,13 +78,28 @@ class ShantiInputMethodService : InputMethodService() {
         val themed = com.google.android.material.color.DynamicColors.wrapContextIfAvailable(
             android.view.ContextThemeWrapper(this, R.style.Theme_ShantiMobile),
         )
-        val containerBg = themed.theme.obtainStyledAttributes(
-            intArrayOf(com.google.android.material.R.attr.colorSurfaceContainer),
+        val isNight = (resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val containerBg: Int
+        val barBg: Int
+        val outlineColor: Int
+        themed.theme.obtainStyledAttributes(
+            intArrayOf(
+                com.google.android.material.R.attr.colorSurfaceContainer,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                com.google.android.material.R.attr.colorOutline,
+                com.google.android.material.R.attr.colorOnSurface,
+                com.google.android.material.R.attr.colorPrimaryContainer,
+                com.google.android.material.R.attr.colorOnPrimaryContainer,
+            ),
         ).use { ta ->
-            val isNight = (resources.configuration.uiMode and
-                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
-            ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
+            containerBg = ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
+            barBg = ta.getColor(1, if (isNight) 0xFF2B2930.toInt() else 0xFFECE6F0.toInt())
+            outlineColor = ta.getColor(2, 0xFF49454F.toInt())
+            colorOnSurface = ta.getColor(3, if (isNight) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt())
+            colorPrimaryContainer = ta.getColor(4, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
+            colorOnPrimaryContainer = ta.getColor(5, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
         }
 
         val container = LinearLayout(themed).apply {
@@ -80,16 +120,70 @@ class ShantiInputMethodService : InputMethodService() {
             }
         }
 
-        candidatesView = CandidatesView(themed, null).apply {
+        // Single inline suggestion bar: Candidates + Clipboard + Mic (no separate topbar).
+        val topBar = LinearLayout(themed).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(barBg)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             )
-            visibility = View.GONE
+            minimumHeight = (40f * density).toInt()
+        }
+
+        candidatesView = CandidatesView(themed, null).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f,
+            )
             setOnCandidateSelectedListener { text: String ->
                 commitCandidate(text)
             }
         }
+
+        val divider = View(themed).apply {
+            setBackgroundColor(outlineColor)
+            layoutParams = LinearLayout.LayoutParams(
+                (1f * density).toInt().coerceAtLeast(1),
+                (20f * density).toInt(),
+            ).apply {
+                marginStart = (4f * density).toInt()
+                marginEnd = (2f * density).toInt()
+            }
+        }
+
+        inlineClipboardBtn = ImageButton(themed).apply {
+            setImageResource(R.drawable.ic_clipboard)
+            setColorFilter(colorOnSurface)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            contentDescription = "Clipboard"
+            layoutParams = LinearLayout.LayoutParams(
+                (36f * density).toInt(),
+                (40f * density).toInt(),
+            )
+            setOnClickListener { togglePanel(ImePanel.CLIPBOARD) }
+        }
+
+        val inlineMicBtn = ImageButton(themed).apply {
+            setImageResource(R.drawable.ic_mic)
+            setColorFilter(colorOnSurface)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            contentDescription = "Voice typing"
+            layoutParams = LinearLayout.LayoutParams(
+                (36f * density).toInt(),
+                (40f * density).toInt(),
+            ).apply { marginEnd = (2f * density).toInt() }
+            setOnClickListener { launchVoiceInput() }
+        }
+
+        topBar.addView(candidatesView)
+        topBar.addView(divider)
+        topBar.addView(inlineClipboardBtn)
+        topBar.addView(inlineMicBtn)
 
         keyboardView = KeyboardView(themed, null).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -118,8 +212,46 @@ class ShantiInputMethodService : InputMethodService() {
             })
         }
 
-        container.addView(candidatesView)
+        val panelHeightPx = (226f * density).toInt()
+        emojiPanelView = EmojiPanelView(themed).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                panelHeightPx,
+            )
+            visibility = View.GONE
+            setCallbacks(
+                onSelect = { emoji -> handleTextInput(emoji) },
+                onClose = { showPanel(ImePanel.KEYBOARD) },
+            )
+        }
+
+        clipboardPanelView = ClipboardPanelView(themed).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                panelHeightPx,
+            )
+            visibility = View.GONE
+            setCallbacks(
+                onPaste = { text ->
+                    handleTextInput(text)
+                    showPanel(ImePanel.KEYBOARD)
+                },
+                onPin = { id ->
+                    clipboardHistory.togglePin(id)
+                    render(clipboardHistory.items())
+                },
+                onDelete = { id ->
+                    clipboardHistory.remove(id)
+                    render(clipboardHistory.items())
+                },
+                onClose = { showPanel(ImePanel.KEYBOARD) },
+            )
+        }
+
+        container.addView(topBar)
         container.addView(keyboardView)
+        container.addView(emojiPanelView)
+        container.addView(clipboardPanelView)
         return container
     }
 
@@ -149,6 +281,7 @@ class ShantiInputMethodService : InputMethodService() {
         keyboardView.setNumberPad(inputClass == EditorInfo.TYPE_CLASS_NUMBER)
 
         jniBridge.setInputConnection(currentInputConnection)
+        showPanel(ImePanel.KEYBOARD)
         resetModifiers()
         applyPreferences()
         applySubtypeOrSavedLayout()
@@ -196,7 +329,6 @@ class ShantiInputMethodService : InputMethodService() {
         jniBridge.clearComposing()
         if (::candidatesView.isInitialized) {
             candidatesView.clear()
-            candidatesView.visibility = View.GONE
         }
     }
 
@@ -328,9 +460,59 @@ class ShantiInputMethodService : InputMethodService() {
         updateCandidates()
     }
 
-    /** Phase 2 hook: Emoji picker panel toggled from the Row 5 Emoji key. */
+    /** Toggle the Row 5 Emoji panel inside the IME frame. */
     private fun onEmojiToggle() {
-        // Emoji panel UI will be attached in Phase 2.
+        togglePanel(ImePanel.EMOJI)
+    }
+
+    private fun togglePanel(target: ImePanel) {
+        val next = if (activePanel == target) ImePanel.KEYBOARD else target
+        showPanel(next)
+    }
+
+    private fun showPanel(panel: ImePanel) {
+        activePanel = panel
+        if (!::keyboardView.isInitialized) return
+        if (panel == ImePanel.CLIPBOARD) {
+            captureCurrentClip()
+            clipboardPanelView.render(clipboardHistory.items())
+        }
+        keyboardView.visibility = if (panel == ImePanel.KEYBOARD) View.VISIBLE else View.GONE
+        emojiPanelView.visibility = if (panel == ImePanel.EMOJI) View.VISIBLE else View.GONE
+        clipboardPanelView.visibility = if (panel == ImePanel.CLIPBOARD) View.VISIBLE else View.GONE
+        if (::inlineClipboardBtn.isInitialized) {
+            val active = panel == ImePanel.CLIPBOARD
+            inlineClipboardBtn.setBackgroundColor(
+                if (active) colorPrimaryContainer else android.graphics.Color.TRANSPARENT,
+            )
+            inlineClipboardBtn.setColorFilter(if (active) colorOnPrimaryContainer else colorOnSurface)
+        }
+    }
+
+    private fun captureCurrentClip() {
+        val clip = runCatching { clipboardManager.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount <= 0) return
+        val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
+        if (text.isNotBlank()) clipboardHistory.add(text)
+    }
+
+    /** Switch to the system voice input IME if enabled, else open recognizer picker. */
+    private fun launchVoiceInput() {
+        val imm = getSystemService(InputMethodManager::class.java) ?: return
+        val voiceIme = imm.enabledInputMethodList.firstOrNull { info ->
+            info.serviceName.contains("Voice", ignoreCase = true)
+        }
+        if (voiceIme != null) {
+            switchInputMethod(voiceIme.id)
+            return
+        }
+        runCatching {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }
     }
 
     private fun navigateCursor(direction: NavDirection) {
@@ -558,10 +740,8 @@ class ShantiInputMethodService : InputMethodService() {
         val candidates = if (showCandidateWindow) jniBridge.getCandidates() else emptyList()
         if (candidates.isEmpty()) {
             candidatesView.clear()
-            candidatesView.visibility = View.GONE
         } else {
             candidatesView.showCandidates(candidates)
-            candidatesView.visibility = View.VISIBLE
         }
     }
 
@@ -576,6 +756,7 @@ class ShantiInputMethodService : InputMethodService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        clipboardManager.removePrimaryClipChangedListener(clipChangedListener)
         // The engine is process-wide and LayoutManager is a process singleton;
         // releasing it here would leave the singleton pointing at an empty
         // engine after the service is recreated. Drop only the connection.

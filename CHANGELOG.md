@@ -66,6 +66,7 @@
 - CandidatesView.kt: marked `OnCandidateSelectedListener` as `fun interface` for SAM conversion
 
 ### Fixed
+- Remember the last active layout (`en_qwerty`, Bangla, and Arabic layouts) across new text fields and keyboard reopens via `ActiveLayoutResolver` and `active_layout` preference persistence
 - Renamed the "previous window" / `prev_window` typo to "preview window" (`show_preview_window`, `enter_closes_preview_window`) across `settings_prefs.xml`, `shanti-config`, and `SPEC.md`
 - Phonetic transliteration now uses the desktop `okkhor` Avro/Khipro rule engine over a raw Latin word buffer, fixing multi-character mappings (e.g. `ni` → `নি`, `kotha` → `কথা`) and backspace over kars/conjuncts
 - Phonetic keys now send Latin characters (not Android keycodes) to the engine, so `a`/`q`/`z` type as expected

@@ -454,16 +454,26 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     /**
-     * Pick the active layout from the current IME subtype, falling back to the
-     * layout saved in settings. The English subtype uses the built-in Latin
-     * QWERTY and never overwrites the stored Bangla layout.
+     * Pick the active layout from saved preferences, falling back to the
+     * current IME subtype only on explicit subtype changes or first launch.
      *
      * [extraOverride] is passed by the subtype-change callback because the
      * InputMethodManager may still report the previous subtype mid-callback.
      */
     private fun applySubtypeOrSavedLayout(extraOverride: String? = null) {
         val extra = extraOverride ?: currentSubtypeExtra()
-        if (SubtypeMapping.isEnglish(extra)) {
+        val explicitSubtypeChange = extraOverride != null
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val savedActive = prefs.getString(ActiveLayoutResolver.PREF_ACTIVE_LAYOUT, null)
+        val savedLayout = prefs.getString("layout", null)
+        val resolvedId = ActiveLayoutResolver.resolve(
+            savedActive = savedActive,
+            savedLayout = savedLayout,
+            subtypeExtra = extra,
+            explicitSubtypeChange = explicitSubtypeChange,
+        )
+
+        if (resolvedId == "en_qwerty") {
             isEnglishActive = true
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -471,17 +481,18 @@ class ShantiInputMethodService : InputMethodService() {
             selectedCandidateIndex = -1
             if (::candidatesView.isInitialized) candidatesView.clear()
             if (::keyboardView.isInitialized) keyboardView.setLayout(DefaultLayouts.QWERTY_LATIN)
-            return
+        } else {
+            isEnglishActive = false
+            layoutManager.select(resolvedId, persist = explicitSubtypeChange)
+            if (::keyboardView.isInitialized) {
+                keyboardView.setLayout(layoutManager.buildKeyboardLayout(layoutManager.currentLayout))
+            }
         }
 
-        isEnglishActive = false
-        val mapped = SubtypeMapping.layoutFor(extra)
-        val saved = PreferenceManager.getDefaultSharedPreferences(this)
-            .getString("layout", "avrophonetic") ?: "avrophonetic"
-        val id = mapped ?: saved
-        layoutManager.select(id, persist = mapped != null)
-        if (::keyboardView.isInitialized) {
-            keyboardView.setLayout(layoutManager.buildKeyboardLayout(layoutManager.currentLayout))
+        if (explicitSubtypeChange) {
+            prefs.edit()
+                .putString(ActiveLayoutResolver.PREF_ACTIVE_LAYOUT, resolvedId)
+                .apply()
         }
     }
 
@@ -801,6 +812,9 @@ class ShantiInputMethodService : InputMethodService() {
             layoutManager.select(nextId, persist = true)
             if (::keyboardView.isInitialized) keyboardView.setLayout(layoutManager.buildKeyboardLayout(nextId))
         }
+        prefs.edit()
+            .putString(ActiveLayoutResolver.PREF_ACTIVE_LAYOUT, nextId)
+            .apply()
         updateCandidates()
     }
 

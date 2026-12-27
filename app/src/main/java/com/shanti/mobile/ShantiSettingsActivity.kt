@@ -115,11 +115,15 @@ class ShantiSettingsActivity : AppCompatActivity() {
                 updateManageLayoutsSummary()
                 return
             }
+            if (key == ActiveLayoutResolver.PREF_ACTIVE_LAYOUT) return
 
             val value = sharedPreferences?.all?.get(key)?.toString().orEmpty()
             if (key == "layout" && value.isNotEmpty()) {
                 layoutManager.select(value, persist = false)
                 layoutPreference?.summary = layoutManager.displayName(value)
+                sharedPreferences?.edit()
+                    ?.putString(ActiveLayoutResolver.PREF_ACTIVE_LAYOUT, value)
+                    ?.apply()
             }
 
             jniBridge.setSetting("general", key, value)
@@ -130,7 +134,7 @@ class ShantiSettingsActivity : AppCompatActivity() {
         private fun syncAllSettings() {
             val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
             prefs.all.forEach { (key, value) ->
-                if (key != EnabledLayouts.PREF_KEY) {
+                if (key != EnabledLayouts.PREF_KEY && key != ActiveLayoutResolver.PREF_ACTIVE_LAYOUT) {
                     jniBridge.setSetting("general", key, value.toString())
                 }
             }

@@ -258,7 +258,7 @@ class ShantiInputMethodService : InputMethodService() {
             )
             visibility = View.GONE
             setCallbacks(
-                onSelect = { emoji -> handleTextInput(emoji) },
+                onSelect = { emoji -> commitDirectText(emoji) },
                 onBackspace = { handleBackspace() },
                 onClose = { showPanel(ImePanel.KEYBOARD) },
             )
@@ -272,7 +272,7 @@ class ShantiInputMethodService : InputMethodService() {
             visibility = View.GONE
             setCallbacks(
                 onPaste = { text ->
-                    handleTextInput(text)
+                    commitDirectText(text)
                     showPanel(ImePanel.KEYBOARD)
                 },
                 onPin = { id ->
@@ -298,7 +298,7 @@ class ShantiInputMethodService : InputMethodService() {
                 onCycleLanguage = { cycleWhisperLanguage() },
                 onCancel = { cancelWhisperVoice() },
                 onInsert = { text ->
-                    handleTextInput(text)
+                    commitDirectText(text)
                     showPanel(ImePanel.KEYBOARD)
                 },
                 onOpenModels = { openSettings() },
@@ -451,6 +451,11 @@ class ShantiInputMethodService : InputMethodService() {
         if (::keyboardView.isInitialized) {
             keyboardView.setJoystickConfig(joystickConfig)
         }
+        jniBridge.setSetting("general", "auto_vowel_form", prefs.getBoolean("auto_vowel_form", true).toString())
+        jniBridge.setSetting("general", "auto_chandra_position", prefs.getBoolean("auto_chandra_position", true).toString())
+        jniBridge.setSetting("general", "old_reph", prefs.getBoolean("old_reph", false).toString())
+        jniBridge.setSetting("general", "traditional_kar_joining", prefs.getBoolean("traditional_kar_joining", false).toString())
+        jniBridge.setSetting("general", "kar_order", prefs.getString("kar_order", "modern") ?: "modern")
     }
 
     /**
@@ -537,7 +542,7 @@ class ShantiInputMethodService : InputMethodService() {
             else -> {
                 val shiftedPunct = if (isShifted) shiftedPunctuationFor(primaryCode) else null
                 if (shiftedPunct != null) {
-                    handleTextInput(shiftedPunct)
+                    commitDirectText(shiftedPunct)
                     return
                 }
                 val alphaUpper = isShifted != isCapsLock
@@ -549,7 +554,7 @@ class ShantiInputMethodService : InputMethodService() {
                 } else {
                     val punct = unshiftedPunctuationFor(primaryCode)
                     if (punct != null) {
-                        handleTextInput(punct)
+                        commitDirectText(punct)
                     }
                 }
             }
@@ -982,8 +987,8 @@ class ShantiInputMethodService : InputMethodService() {
         updateCandidates()
     }
 
-    /** Text from a direct-output (Latin) or fixed-layout key. */
-    private fun handleTextInput(text: String) {
+    /** Commit direct text (emoji, clipboard, voice, punctuation) bypassing fixed-layout transforms. */
+    private fun commitDirectText(text: String) {
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -991,6 +996,19 @@ class ShantiInputMethodService : InputMethodService() {
         jniBridge.commitText(text)
         clearOneShotShift()
         updateCandidates()
+    }
+
+    /** Text from a direct-output (Latin/Arabic) or fixed Bangla layout key. */
+    private fun handleTextInput(text: String) {
+        if (!isEnglishActive &&
+            !layoutManager.isPhonetic(layoutManager.currentLayout) &&
+            layoutManager.currentLayout != "Arabic_Standard"
+        ) {
+            handleKeyResult(jniBridge.pushFixedText(text))
+            clearOneShotShift()
+            return
+        }
+        commitDirectText(text)
     }
 
     /** Candidate tap: commit the suggestion and drop the raw phonetic buffer. */
@@ -1111,7 +1129,7 @@ class ShantiInputMethodService : InputMethodService() {
                 true
             }
             is HardwareKeyDecision.CommitText -> {
-                handleTextInput(decision.text)
+                commitDirectText(decision.text)
                 true
             }
             is HardwareKeyDecision.PhoneticChar -> {
@@ -1130,7 +1148,7 @@ class ShantiInputMethodService : InputMethodService() {
                 } else {
                     val fallback = AndroidKeyNames.latinCharFor(keyCode, shifted = decision.shifted)?.toString()
                     if (fallback != null) {
-                        handleTextInput(fallback)
+                        commitDirectText(fallback)
                     }
                 }
                 true

@@ -168,13 +168,13 @@
             android:key="auto_vowel_form"
             android:title="@string/pref_title_auto_vowel_form"
             android:summary="@string/pref_summary_auto_vowel_form"
-            android:defaultValue="false" />
+            android:defaultValue="true" />
 
         <SwitchPreference
             android:key="auto_chandra_position"
             android:title="@string/pref_title_auto_chandra_position"
             android:summary="@string/pref_summary_auto_chandra_position"
-            android:defaultValue="false" />
+            android:defaultValue="true" />
 
         <SwitchPreference
             android:key="old_reph"

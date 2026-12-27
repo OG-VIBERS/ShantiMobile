@@ -66,6 +66,7 @@
 - CandidatesView.kt: marked `OnCandidateSelectedListener` as `fun interface` for SAM conversion
 
 ### Fixed
+- Implemented fixed-layout Bangla transforms (`T17`–`T21`: hasanta+kar and standalone kar to independent vowel, `ে+া`/`ে+ৗ` composition, auto chandra position, old reph, traditional kar joining with ZWNJ, and old kar order across conjuncts) in `shanti-core` (`FixedEngine`), exported `push_fixed_text` via `shanti-uniffi`, wired fixed Bangla key input in `ShantiInputMethodService`, and defaulted `auto_vowel_form` and `auto_chandra_position` to `true`
 - Remember the last active layout (`en_qwerty`, Bangla, and Arabic layouts) across new text fields and keyboard reopens via `ActiveLayoutResolver` and `active_layout` preference persistence
 - Renamed the "previous window" / `prev_window` typo to "preview window" (`show_preview_window`, `enter_closes_preview_window`) across `settings_prefs.xml`, `shanti-config`, and `SPEC.md`
 - Phonetic transliteration now uses the desktop `okkhor` Avro/Khipro rule engine over a raw Latin word buffer, fixing multi-character mappings (e.g. `ni` → `নি`, `kotha` → `কথা`) and backspace over kars/conjuncts

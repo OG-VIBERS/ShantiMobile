@@ -149,6 +149,11 @@ impl ShantiEngine {
         Ok(())
     }
 
+    pub fn push_fixed_text(&self, text: String) -> Result<FfiKeyResult, ShantiError> {
+        let mut eng = self.lock()?;
+        Ok(FfiKeyResult::from(eng.push_fixed_text(&text)))
+    }
+
     pub fn commit_composing(&self) -> Result<Option<String>, ShantiError> {
         let mut eng = self.lock()?;
         Ok(eng.commit_composing())
@@ -552,6 +557,22 @@ mod tests {
             )
             .unwrap(),
             "true"
+        );
+        assert_eq!(
+            eng.push_fixed_text("্".to_string()).unwrap(),
+            FfiKeyResult::Compose {
+                text: "্".to_string()
+            }
+        );
+        assert_eq!(
+            eng.push_fixed_text("া".to_string()).unwrap(),
+            FfiKeyResult::Compose {
+                text: "আ".to_string()
+            }
+        );
+        assert_eq!(
+            eng.key_down(FfiVirtualKey::BackSpace).unwrap(),
+            FfiKeyResult::ClearCompose
         );
         eng.save_settings().unwrap();
         let _ = std::fs::remove_dir_all(dir);

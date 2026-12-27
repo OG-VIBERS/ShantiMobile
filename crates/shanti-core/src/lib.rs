@@ -6,11 +6,13 @@
 
 pub mod clipboard;
 pub mod dictionary;
+pub mod fixed;
 pub mod grapheme;
 pub mod joystick;
 
 pub use clipboard::{ClipItem, ClipboardHistory};
 pub use dictionary::parse_dictionary_json;
+pub use fixed::{FixedEngine, FixedOptions};
 pub use grapheme::last_cluster_code_points;
 pub use joystick::{
     clamped_puck_offset, evaluate_drag, tap_zone, JoystickConfig, JoystickSample, NavDirection,
@@ -63,6 +65,7 @@ pub struct Engine {
     layouts: HashMap<String, LayoutFile>,
     state: EngineState,
     phonetic: PhoneticEngine,
+    fixed: FixedEngine,
     dictionary: Vec<String>,
     arabic_dictionary: Vec<String>,
 }
@@ -84,6 +87,7 @@ impl Engine {
                 cursor_pos: 0,
             },
             phonetic: PhoneticEngine::new(),
+            fixed: FixedEngine::new(),
             dictionary: Vec::new(),
             arabic_dictionary: Vec::new(),
         }
@@ -108,6 +112,7 @@ impl Engine {
             self.state.composing.clear();
             self.state.candidates.clear();
             self.phonetic.clear();
+            self.fixed.clear();
             Ok(())
         } else {
             Err(format!("layout not loaded: {}", name))
@@ -132,14 +137,34 @@ impl Engine {
     /// Feed a composing string directly (used by phonetic transliteration).
     pub fn set_composing(&mut self, text: String) {
         self.phonetic.clear();
+        self.fixed.clear();
         self.state.composing = text.clone();
         self.state.cursor_pos = text.len();
         self.state.candidates = self.suggest(&text);
     }
 
+    /// Process text from a fixed Bangla layout key press, applying fixed-layout
+    /// transforms (`T17`–`T21`) per the active settings.
+    pub fn push_fixed_text(&mut self, text: &str) -> KeyResult {
+        if text.is_empty() {
+            return KeyResult::None;
+        }
+        let opts = self.fixed_options();
+        self.phonetic.clear();
+        self.state.composing = self.fixed.push(text, opts).to_string();
+        self.state.cursor_pos = self.state.composing.len();
+        self.state.candidates = self.suggest(&self.state.composing);
+        if self.state.composing.is_empty() {
+            KeyResult::ClearCompose
+        } else {
+            KeyResult::Compose(self.state.composing.clone())
+        }
+    }
+
     /// Commit current composing text and clear.
     pub fn commit_composing(&mut self) -> Option<String> {
         self.phonetic.clear();
+        self.fixed.clear();
         if self.state.composing.is_empty() {
             return None;
         }
@@ -212,15 +237,61 @@ impl Engine {
     }
 
     /// Discard the current word: composing text, candidates, and the raw
-    /// phonetic buffer. Used after candidate selection and field changes.
+    /// phonetic/fixed buffers. Used after candidate selection and field changes.
     pub fn reset_composing(&mut self) {
         self.phonetic.clear();
+        self.fixed.clear();
         self.state.composing.clear();
         self.state.cursor_pos = 0;
         self.state.candidates.clear();
     }
 
     // ---- internal handlers ----
+
+    fn fixed_options(&self) -> FixedOptions {
+        let kar_order = self.config_str(shanti_config::key::KAR_ORDER, "modern");
+        FixedOptions {
+            auto_vowel_form: self.config_bool(shanti_config::key::AUTO_VOWEL_FORM, true),
+            auto_chandra_position: self
+                .config_bool(shanti_config::key::AUTO_CHANDRA_POSITION, true),
+            old_reph: self.config_bool(shanti_config::key::OLD_REPH, false),
+            traditional_kar_joining: self
+                .config_bool(shanti_config::key::TRADITIONAL_KAR_JOINING, false),
+            old_kar_order: kar_order.eq_ignore_ascii_case("old") || kar_order == "true",
+        }
+    }
+
+    fn config_bool(&self, key: &str, default: bool) -> bool {
+        const UNSET: &str = "__shanti_unset__";
+        for sec in [
+            shanti_config::section::FIXED,
+            shanti_config::section::GENERAL,
+            "general",
+            "fixed",
+        ] {
+            let val = self.config.get_str(sec, key, UNSET);
+            if val != UNSET {
+                return matches!(val.as_str(), "true" | "1" | "yes" | "on");
+            }
+        }
+        default
+    }
+
+    fn config_str(&self, key: &str, default: &str) -> String {
+        const UNSET: &str = "__shanti_unset__";
+        for sec in [
+            shanti_config::section::FIXED,
+            shanti_config::section::GENERAL,
+            "general",
+            "fixed",
+        ] {
+            let val = self.config.get_str(sec, key, UNSET);
+            if val != UNSET {
+                return val;
+            }
+        }
+        default.to_string()
+    }
 
     fn handle_backspace(&mut self) -> KeyResult {
         // Phonetic input keeps the raw Latin keystrokes and re-converts the
@@ -235,11 +306,24 @@ impl Engine {
             } else {
                 KeyResult::Compose(self.state.composing.clone())
             }
+        } else if !self.fixed.is_empty() {
+            self.state.composing = self.fixed.backspace().to_string();
+            self.state.cursor_pos = self.state.composing.len();
+            self.state.candidates = self.suggest(&self.state.composing);
+            if self.state.composing.is_empty() {
+                KeyResult::ClearCompose
+            } else {
+                KeyResult::Compose(self.state.composing.clone())
+            }
         } else if !self.state.composing.is_empty() {
             self.state.composing.pop();
             self.state.cursor_pos = self.state.composing.len();
             self.state.candidates = self.suggest(&self.state.composing);
-            KeyResult::Compose(self.state.composing.clone())
+            if self.state.composing.is_empty() {
+                KeyResult::ClearCompose
+            } else {
+                KeyResult::Compose(self.state.composing.clone())
+            }
         } else {
             KeyResult::ClearCompose
         }
@@ -255,16 +339,18 @@ impl Engine {
     fn handle_space(&mut self) -> KeyResult {
         // On space, commit the top candidate if phonetic and candidates exist,
         // otherwise commit composing text as-is.
-        if let Some(top) = self.state.candidates.first() {
-            let text = top.text.clone();
-            self.state.composing.clear();
-            self.state.cursor_pos = 0;
-            self.state.candidates.clear();
-            self.phonetic.clear();
-            KeyResult::Commit(text)
-        } else {
-            self.handle_commit()
+        if self.is_phonetic_layout() {
+            if let Some(top) = self.state.candidates.first() {
+                let text = top.text.clone();
+                self.state.composing.clear();
+                self.state.cursor_pos = 0;
+                self.state.candidates.clear();
+                self.phonetic.clear();
+                self.fixed.clear();
+                return KeyResult::Commit(text);
+            }
         }
+        self.handle_commit()
     }
 
     fn handle_char(&mut self, ch: char) -> KeyResult {
@@ -272,6 +358,7 @@ impl Engine {
         // word on every keystroke. Avro rules are context-sensitive and
         // longest-match (e.g. "ni" -> "নি", not "ন" + "ই"), so converting a
         // single character at a time cannot reproduce the desktop engine.
+        self.fixed.clear();
         if self.is_phonetic_layout() {
             let method = match self.state.active_layout.as_str() {
                 "khipro" => PhoneticMethod::Khipro,
@@ -1004,5 +1091,48 @@ mod tests {
             .map(|c| c.text.as_str())
             .collect();
         assert_eq!(ar, vec!["سلام", "سماء"]);
+    }
+
+    #[test]
+    fn fixed_bangla_transforms_and_backspace_sync_with_engine() {
+        let mut eng = Engine::new(std::path::Path::new("/tmp/shanti-fixed-engine"));
+        eng.load_layout(
+            "Probhat",
+            r#"{"info":{"layout":{"name":"Probhat"}},"type":"fixed","layout":{"Key_a_Normal":"া"}}"#,
+        )
+        .unwrap();
+        eng.switch_layout("Probhat").unwrap();
+        eng.set_dictionary(vec!["আমি".to_string(), "আম".to_string()]);
+
+        assert_eq!(eng.push_fixed_text("্"), KeyResult::Compose("্".into()));
+        assert_eq!(eng.push_fixed_text("া"), KeyResult::Compose("আ".into()));
+        assert_eq!(eng.state().composing, "আ");
+        assert_eq!(eng.state().candidates[0].text, "আমি");
+
+        // Space on fixed layout commits typed text as-is, not the first suggestion.
+        assert_eq!(
+            eng.key_down(VirtualKey::Space),
+            KeyResult::Commit("আ".into())
+        );
+        assert!(eng.state().composing.is_empty());
+
+        // Chandra position + backspace keeps fixed state synchronized.
+        assert_eq!(eng.push_fixed_text("ক"), KeyResult::Compose("ক".into()));
+        assert_eq!(eng.push_fixed_text("ঁ"), KeyResult::Compose("কঁ".into()));
+        assert_eq!(eng.push_fixed_text("া"), KeyResult::Compose("কাঁ".into()));
+        assert_eq!(
+            eng.key_down(VirtualKey::BackSpace),
+            KeyResult::Compose("কা".into())
+        );
+        assert_eq!(
+            eng.key_down(VirtualKey::BackSpace),
+            KeyResult::Compose("ক".into())
+        );
+        assert_eq!(eng.key_down(VirtualKey::BackSpace), KeyResult::ClearCompose);
+
+        // Settings in "general" (Android Settings) control old kar order.
+        eng.set_setting("general", "kar_order", "old");
+        assert_eq!(eng.push_fixed_text("ি"), KeyResult::Compose("ি".into()));
+        assert_eq!(eng.push_fixed_text("ক"), KeyResult::Compose("কি".into()));
     }
 }

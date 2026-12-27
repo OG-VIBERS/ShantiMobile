@@ -83,15 +83,26 @@ class JniBridge private constructor(private val context: Context) {
             else -> return KeyResult(KeyResult.NONE, "")
         }
         return try {
-            when (val res = eng.keyDown(vk)) {
-                is FfiKeyResult.Commit -> KeyResult(KeyResult.COMMIT, res.text)
-                is FfiKeyResult.Compose -> KeyResult(KeyResult.COMPOSE, res.text)
-                is FfiKeyResult.ClearCompose -> KeyResult(KeyResult.CLEAR, "")
-                is FfiKeyResult.None -> KeyResult(KeyResult.NONE, "")
-            }
+            eng.keyDown(vk).toKeyResult()
         } catch (_: Exception) {
             KeyResult(KeyResult.NONE, "")
         }
+    }
+
+    fun pushFixedText(text: String): KeyResult {
+        val eng = engine ?: return KeyResult(KeyResult.NONE, "")
+        return try {
+            eng.pushFixedText(text).toKeyResult()
+        } catch (_: Exception) {
+            KeyResult(KeyResult.NONE, "")
+        }
+    }
+
+    private fun FfiKeyResult.toKeyResult(): KeyResult = when (this) {
+        is FfiKeyResult.Commit -> KeyResult(KeyResult.COMMIT, text)
+        is FfiKeyResult.Compose -> KeyResult(KeyResult.COMPOSE, text)
+        is FfiKeyResult.ClearCompose -> KeyResult(KeyResult.CLEAR, "")
+        is FfiKeyResult.None -> KeyResult(KeyResult.NONE, "")
     }
 
     fun setComposingText(text: String) {

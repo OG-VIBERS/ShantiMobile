@@ -772,6 +772,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -820,6 +822,8 @@ fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_arabic_dictionary_jso
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_dictionary_json(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_load_layout(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shantiengine_push_fixed_text(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_reset_composing(
 ): Short
@@ -926,6 +930,8 @@ fun uniffi_shanti_uniffi_fn_method_shantiengine_load_dictionary_json(`ptr`: Poin
 ): Unit
 fun uniffi_shanti_uniffi_fn_method_shantiengine_load_layout(`ptr`: Pointer,`name`: RustBuffer.ByValue,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_shanti_uniffi_fn_method_shantiengine_push_fixed_text(`ptr`: Pointer,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_shanti_uniffi_fn_method_shantiengine_reset_composing(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_shanti_uniffi_fn_method_shantiengine_save_settings(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1127,6 +1133,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_load_layout() != 59808.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_push_fixed_text() != 55532.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_reset_composing() != 31212.toShort()) {
@@ -1875,6 +1884,8 @@ public interface ShantiEngineInterface {
     
     fun `loadLayout`(`name`: kotlin.String, `json`: kotlin.String)
     
+    fun `pushFixedText`(`text`: kotlin.String): FfiKeyResult
+    
     fun `resetComposing`()
     
     fun `saveSettings`()
@@ -2072,6 +2083,19 @@ open class ShantiEngine: Disposable, AutoCloseable, ShantiEngineInterface
 }
     }
     
+    
+
+    
+    @Throws(ShantiException::class)override fun `pushFixedText`(`text`: kotlin.String): FfiKeyResult {
+            return FfiConverterTypeFfiKeyResult.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shantiengine_push_fixed_text(
+        it, FfiConverterString.lower(`text`),_status)
+}
+    }
+    )
+    }
     
 
     

@@ -87,13 +87,13 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 - **Permission & Voice Sheet UI:** Request `RECORD_AUDIO` at runtime on first mic tap (redirecting cleanly if denied). The in-IME Voice Sheet provides a language pill cycling `Bangla (bn)` / `English (en)` / `Auto`, active model badge, animated waveform, explicit states (`Tap mic to speak`, `Listening...`, `Transcribing with Whisper...`), live transcript preview, `Record`/`Stop`, `Cancel`/`Insert` into the active `InputConnection`, and a `Models` shortcut to Settings.
 - **Offline privacy guarantee:** Audio capture, inference, and model storage execute 100% locally on the device; no audio buffers or transcripts are sent to external servers when Whisper is active.
 
-### 2.2 Arabic Language Support (Kyo Phonetic, Arabic Standard & Dictionary)
+### 2.2 Arabic Language Support (Arabic Phonetic (Kyo), Arabic Standard & Dictionary)
 
-- **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (phonetic Arabic) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
+- **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (**Arabic Phonetic (Kyo)**) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
 - **IME subtypes & Spacebar swipe cycling:** Register IME subtypes `ar_kyo` and `ar_standard`. Spacebar swipe layout cycling (`M10`) and hardware `Ctrl+Space` layout switching include `ar_kyo` and/or `ar_standard` only when their respective Settings toggles are enabled.
 - **Arabic dictionary & RTL candidates:** Bundle `assets/arabic_dictionary.json` to power right-to-left (RTL) candidate suggestions in the candidate bar for both `ar_kyo` and `ar_standard` (controlled by the **Arabic dictionary suggestions** toggle).
-- **Keycap & sub-legend rules:** Kyo renders QWERTY keys with Arabic phonetic sub-legends (`Normal` and `Shift` layers); Arabic Standard renders authentic Arabic 101 keycaps (`ض`–`ظ`, Arabic-Indic digits `١`–`٠`, and `Shift` diacritics/hamzas) with **no English sub-labels**.
-- **Custom Kyo / Arabic layout install (`T25` extension):** Extend the `.json` layout installer in Settings to allow importing or updating custom Kyo phonetic or Arabic fixed `.json` layouts into internal storage (`filesDir/shanti-keyboard/layouts/`).
+- **Keycap & sub-legend rules:** **Arabic Phonetic (Kyo)** renders QWERTY keys with Arabic phonetic sub-legends (`Normal` and `Shift` layers); Arabic Standard renders authentic Arabic 101 keycaps (`ض`–`ظ`, Arabic-Indic digits `١`–`٠`, and `Shift` diacritics/hamzas) with **no English sub-labels**.
+- **Custom Kyo / Arabic layout install (`T25` extension):** Extend the `.json` layout installer in Settings to allow importing or updating custom **Arabic Phonetic (Kyo)** or Arabic fixed `.json` layouts into internal storage (`filesDir/shanti-keyboard/layouts/`).
 
 ---
 

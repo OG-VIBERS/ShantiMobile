@@ -54,7 +54,7 @@ class KeyboardView @JvmOverloads constructor(
     private var keySizePx = 0f
     private var rowHeightPx = 0f
     private var hGapPx = 3f * density
-    private var vGapPx = 4f * density
+    private var vGapPx = 3.5f * density
     private var cornerRadiusPx = 6f * density
     private var offsetXPx = 0f
     private var offsetYPx = 0f
@@ -260,7 +260,7 @@ class KeyboardView @JvmOverloads constructor(
 
         val unitWidth = (availableWidth - maxRowGaps) / maxWidthMultiplier
         keySizePx = unitWidth
-        rowHeightPx = max(36f * density, minOf(46f * density, unitWidth * 1.45f))
+        rowHeightPx = max(34f * density, minOf(41f * density, unitWidth * 1.28f))
 
         val maxHeight = context.resources.displayMetrics.heightPixels * 0.5f
         var contentHeight = rowHeightPx * layout.rows.size + vGapPx * (layout.rows.size - 1)

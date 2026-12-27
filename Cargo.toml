@@ -6,7 +6,7 @@ members = [
     "crates/shanti-paths",
     "crates/shanti-config",
     "crates/shanti-core",
-    "crates/shanti-jni",
+    "crates/shanti-uniffi",
 ]
 
 [profile.release]

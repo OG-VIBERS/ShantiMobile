@@ -4,7 +4,7 @@
 
 ShantiMobile is an Android keyboard app built on the same engine used by ShantiKeyboard for Linux (`/home/hasan/Projects/Shanti/OpenBangla-Keyboard-Shanti`), so all features and settings match the desktop version, with additional mobile-specific settings and customizations. Under the hood it uses Android's keyboard specifications and software layers to function on Android.
 
-The app is purely Rust plus the Android layers required for support (input method service, JNI bridge, resources, manifest). Feature parity with the desktop Shanti engine is the default; Android-only settings are additive.
+The app is purely Rust plus the Android layers required for support (input method service, UniFFI bridge, resources, manifest). Feature parity with the desktop Shanti engine is the default; Android-only settings are additive.
 
 ## Verified developer commands
 
@@ -14,7 +14,7 @@ The app is purely Rust plus the Android layers required for support (input metho
 | Host test | `cargo test --locked` | Run unit tests (host) |
 | Host clippy | `cargo clippy --all-targets -- -D warnings` | Lint (host, warnings denied) |
 | Host fmt | `cargo fmt --check` | Format check (host) |
-| Build native libs | `ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/28.2.13676358 cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o app/src/main/jniLibs build --release` | Cross-compile `.so` into `jniLibs` |
+| Build native libs | `ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/28.2.13676358 cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o app/src/main/jniLibs build -p shanti-uniffi --release` | Cross-compile `libshanti_uniffi.so` into `jniLibs` |
 | Assemble Debug APK | `ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:assembleDebug` | Debug APK |
 | Assemble Release APK | `ANDROID_HOME=$HOME/Android/Sdk ./gradlew :app:assembleRelease` | Release APK (shrunk, stripped) |
 | Install on device | `adb install app/build/outputs/apk/debug/app-debug.apk` | Install for testing |
@@ -39,9 +39,9 @@ crates/shanti-keysyms/      # keysym → virtual-key table (single source, no an
 crates/shanti-layout/       # layout JSON model (serde, flattened key map)
 crates/shanti-paths/        # Android data-dir discovery (internal files/no-backup/cache)
 crates/shanti-config/       # INI settings (hand-rolled parser, no external crate)
-crates/shanti-core/         # engine state machine (pure Rust, no android/jni; cdylib for JNI)
-crates/shanti-jni/          # JNI exports (cdylib; depends on shanti-core + jni)
-app/                        # Android Gradle module (Kotlin IME service + JNI)
+crates/shanti-core/         # engine state machine (pure Rust, no android/ffi)
+crates/shanti-uniffi/       # UniFFI FFI bindings + uniffi-bindgen (cdylib; depends on shanti-core)
+app/                        # Android Gradle module (Kotlin IME service + UniFFI)
 app/build.gradle.kts        # App module build config
 app/src/main/AndroidManifest.xml  # IME service + BIND_INPUT_METHOD + subtypes
 app/src/main/res/xml/method.xml   # IME metadata + layout subtypes
@@ -51,14 +51,14 @@ app/src/main/java/com/shanti/mobile/ShantiSettingsActivity.kt    # Settings acti
 app/src/main/java/com/shanti/mobile/KeyboardView.kt              # Material You key grid view (48dp touch targets)
 app/src/main/java/com/shanti/mobile/KeyboardLayout.kt            # QWERTY layout model with Bangla phonetic keycaps
 app/src/main/java/com/shanti/mobile/CandidatesView.kt            # Material You candidate chip bar
-app/src/main/java/com/shanti/mobile/jni/JniBridge.kt              # JNI bridge to Rust engine
+app/src/main/java/com/shanti/mobile/uniffi/shanti_uniffi.kt  # generated UniFFI Kotlin bindings
+app/src/main/java/com/shanti/mobile/jni/JniBridge.kt              # adapter delegating to UniFFI ShantiEngine
 app/src/main/assets/layouts/*.json    # Bundled layout files (8 layouts)
 app/src/main/assets/dictionary.json   # Dictionary suggestions
 app/src/main/assets/regex.json        # Phonetic regex patterns
 app/src/main/assets/suffix.json       # Suffix inflection
 app/src/main/assets/kalpurush.ttf     # Bengali font
-app/src/main/jniLibs/<abi>/libshanti_core.so  # cargo-ndk output (engine)
-app/src/main/jniLibs/<abi>/libshanti_jni.so   # cargo-ndk output (JNI exports)
+app/src/main/jniLibs/<abi>/libshanti_uniffi.so  # cargo-ndk output (engine + UniFFI exports)
 settings.gradle.kts         # Gradle settings (includes :app)
 gradle.properties           # AndroidX + Jetifier enabled
 SPEC.md                     # Feature + Material You UI/UX spec (feature parity matrix)
@@ -71,8 +71,8 @@ AGENTS.md                   # this file
 - `shanti-layout` — `LayoutFile` (serde from JSON), `LayoutMap` (flattened `Key_<code>_<mode>` → output), `LayoutType` (Fixed/Phonetic)
 - `shanti-paths` — `Paths::new(files_dir: &Path)` → `data_dir`, `no_backup_dir`, `cache_dir`; `layouts_dir()`, `autocorrect_file()`, `settings_file()`
 - `shanti-config` — `Config::load(path)`, `get_str/get_bool/get_int`, `set_str/set_bool/set_int`, `save()`
-- `shanti-core` — `Engine::new(files_dir)`, `load_layout(name, json)`, `switch_layout(name)`, `key_down(VirtualKey) -> KeyResult`, `state() -> &EngineState`, `get_setting/set_setting/save_settings`
-- `shanti-jni` — JNI exports: `native_init`, `native_key_down`, `native_get_composing`, `native_get_candidates`, `native_switch_layout`, `native_get_setting`, `native_set_setting`, `native_save_settings`, `native_release`
+- `shanti-core` — `Engine::new(files_dir)`, `load_layout(name, json)`, `switch_layout(name)`, `key_down(VirtualKey) -> KeyResult`, `state() -> &EngineState`, `set_dictionary`, `set_arabic_dictionary`, `get_setting/set_setting/save_settings`
+- `shanti-uniffi` — `ShantiEngine` (`Arc<Mutex<Engine>>`), `FfiKeyResult`, `FfiVirtualKey`, `FfiKeyMode`, `FfiCandidate`, `FfiEngineState`, `ShantiError`, and `uniffi-bindgen` CLI binary
 - Android host: `ShantiInputMethodService.kt` (extends `InputMethodService`), `KeyboardView.kt` (48dp touch targets), `CandidatesView.kt` (candidate chips)
 
 ## Upstream engine conventions (reference only)

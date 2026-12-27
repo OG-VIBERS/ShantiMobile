@@ -1,0 +1,21 @@
+[package]
+name = "shanti-uniffi"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "shanti_uniffi"
+path = "src/lib.rs"
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+shanti-core = { path = "../shanti-core" }
+thiserror = "2"
+uniffi = { version = "0.29.5", features = ["cli"] }
+
+[lints]
+workspace = true

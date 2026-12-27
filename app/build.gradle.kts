@@ -38,6 +38,7 @@ android {
 }
 
 dependencies {
+    implementation("net.java.dev.jna:jna:5.14.0@aar")
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")

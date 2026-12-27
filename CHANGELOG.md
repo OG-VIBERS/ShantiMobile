@@ -48,6 +48,7 @@
 - Rust workspace: shanti-keysyms, shanti-layout, shanti-paths, shanti-config, shanti-core, shanti-jni
 
 ### Changed
+- Migrated the Android FFI bridge from manual `shanti-jni` (`native*` exports + JSON marshaling) to Mozilla UniFFI (`crates/shanti-uniffi` + JNA 5.14.0), generating typed Kotlin bindings (`com.shanti.mobile.uniffi.ShantiEngine`, including `setArabicDictionary`) and packaging a single `libshanti_uniffi.so` per ABI
 - JNI key contract now returns `{"code":0..3,"text":"…"}` so commit text reaches Kotlin in the same call; `native_clear_composing` resets composing, candidates, and the phonetic raw buffer
 - Candidate taps and field changes reset engine composing through `Engine::reset_composing`
 - Subtype changes (globe key) finish any live preedit before switching layouts; field changes clear the candidate row

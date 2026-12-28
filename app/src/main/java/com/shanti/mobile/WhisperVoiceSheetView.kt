@@ -318,8 +318,8 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             } else {
                 "No offline model installed - tap Models to download or import"
             }
-            VoiceState.LISTENING -> "Listening..."
-            VoiceState.TRANSCRIBING -> "Transcribing with Whisper..."
+            VoiceState.LISTENING -> "Live typing..."
+            VoiceState.TRANSCRIBING -> "Finishing..."
             VoiceState.READY -> "Ready to insert"
             VoiceState.ERROR -> "Voice input unavailable"
         }
@@ -339,8 +339,9 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
         val isTranscribing = state == VoiceState.TRANSCRIBING
         recordButton.isEnabled = !isTranscribing
         recordButton.alpha = if (isTranscribing) 0.6f else 1f
-        recordButton.text = if (isListening) "Stop" else "Record"
-        recordButton.contentDescription = if (isListening) "Stop recording" else "Start recording"
+        recordButton.text = if (isListening) "Stop & Finish" else "Record"
+        recordButton.contentDescription =
+            if (isListening) "Stop and finish voice typing" else "Start recording"
 
         val btnBg = if (isListening) errorColor else primaryColor
         val btnFg = ContrastColors.ensureContrast(
@@ -357,6 +358,7 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             micIcon.setBounds(0, 0, iconSize, iconSize)
             recordButton.setCompoundDrawables(micIcon, null, null, null)
         }
+        updateInsertButton()
     }
 
     fun setTranscript(text: String) {
@@ -378,12 +380,13 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
     }
 
     private fun updateInsertButton() {
-        val enabled = currentTranscript.isNotBlank()
-        insertButton.isEnabled = enabled
-        insertButton.alpha = if (enabled) 1f else 0.55f
-        val insertBg = if (enabled) primaryContainerColor else surfaceContainerHighColor
+        val showReadyInsert = currentState == VoiceState.READY && currentTranscript.isNotBlank()
+        insertButton.visibility = if (showReadyInsert) View.VISIBLE else View.GONE
+        insertButton.isEnabled = showReadyInsert
+        insertButton.alpha = if (showReadyInsert) 1f else 0.55f
+        val insertBg = if (showReadyInsert) primaryContainerColor else surfaceContainerHighColor
         val insertFg = ContrastColors.ensureContrast(
-            if (enabled) onPrimaryContainerColor else onSurfaceColor,
+            if (showReadyInsert) onPrimaryContainerColor else onSurfaceColor,
             insertBg,
         )
         insertButton.setTextColor(insertFg)

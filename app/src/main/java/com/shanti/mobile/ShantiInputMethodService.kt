@@ -56,7 +56,47 @@ class ShantiInputMethodService : InputMethodService() {
     private val deadKeyComposer = DeadKeyComposer()
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     private var shantiWhisper: ShantiWhisper? = null
+    private val voiceSessionId = java.util.concurrent.atomic.AtomicLong(0L)
+    private val livePassRunning = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var lastLiveSampleCount = 0
+    @Volatile private var lastLiveTranscript = ""
     private var activePanel = ImePanel.KEYBOARD
+
+    private val liveTranscribeRunnable = object : Runnable {
+        override fun run() {
+            if (!whisperAudioRecorder.isRecording()) return
+            val currentCount = whisperAudioRecorder.sampleCount()
+            if (!livePassRunning.get() && currentCount - lastLiveSampleCount >= 12800) {
+                val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
+                if (modelFile != null) {
+                    val samples = whisperAudioRecorder.snapshotSamples()
+                    val sessionId = voiceSessionId.get()
+                    val langCode = whisperLanguage.code
+                    livePassRunning.set(true)
+                    lastLiveSampleCount = samples.size
+                    whisperExecutor.execute {
+                        val result = runCatching {
+                            val engine = shantiWhisper ?: ShantiWhisper().also { shantiWhisper = it }
+                            engine.transcribe(modelFile.absolutePath, langCode, samples.toList())
+                        }
+                        livePassRunning.set(false)
+                        whisperVoiceSheetView.post {
+                            if (sessionId != voiceSessionId.get() || !whisperAudioRecorder.isRecording()) {
+                                return@post
+                            }
+                            val text = result.getOrNull()?.trim().orEmpty()
+                            if (text.isNotEmpty()) {
+                                lastLiveTranscript = text
+                                jniBridge.setComposingText(text)
+                                whisperVoiceSheetView.setTranscript(text)
+                            }
+                        }
+                    }
+                }
+            }
+            whisperVoiceSheetView.postDelayed(this, 1200L)
+        }
+    }
 
     private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
         captureCurrentClip()
@@ -216,7 +256,11 @@ class ShantiInputMethodService : InputMethodService() {
             )
             setOnClickListener {
                 if (voiceEngine == WhisperEngine.WHISPER_OFFLINE) {
-                    togglePanel(ImePanel.VOICE)
+                    if (activePanel == ImePanel.VOICE && whisperAudioRecorder.isRecording()) {
+                        stopWhisperRecording()
+                    } else {
+                        togglePanel(ImePanel.VOICE)
+                    }
                 } else {
                     launchVoiceInput()
                 }
@@ -319,10 +363,7 @@ class ShantiInputMethodService : InputMethodService() {
                 onToggleRecord = { toggleWhisperRecording() },
                 onCycleLanguage = { cycleWhisperLanguage() },
                 onCancel = { cancelWhisperVoice() },
-                onInsert = { text ->
-                    commitDirectText(text)
-                    showPanel(ImePanel.KEYBOARD)
-                },
+                onInsert = { text -> commitVoiceTextAndClose(text) },
                 onOpenModels = { openSettings(ShantiSettingsActivity.SECTION_WHISPER_MODELS) },
             )
         }
@@ -428,9 +469,14 @@ class ShantiInputMethodService : InputMethodService() {
         super.onFinishInput()
         hardwareKeyboardController.reset()
         cancelDeadKey()
+        if (::whisperVoiceSheetView.isInitialized) {
+            whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+        }
         if (::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()) {
+            voiceSessionId.incrementAndGet()
             whisperAudioRecorder.stop()
         }
+        lastLiveTranscript = ""
         jniBridge.finishComposing()
         jniBridge.clearComposing()
         currentCandidates = emptyList()
@@ -666,12 +712,20 @@ class ShantiInputMethodService : InputMethodService() {
     private fun showPanel(panel: ImePanel) {
         val previous = activePanel
         activePanel = panel
-        if (previous == ImePanel.VOICE && panel != ImePanel.VOICE &&
-            ::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()
-        ) {
-            whisperAudioRecorder.stop()
+        if (previous == ImePanel.VOICE && panel != ImePanel.VOICE) {
             if (::whisperVoiceSheetView.isInitialized) {
-                whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+                whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+            }
+            if (::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()) {
+                voiceSessionId.incrementAndGet()
+                whisperAudioRecorder.stop()
+                lastLiveTranscript = ""
+                jniBridge.setComposingText("")
+                jniBridge.finishComposing()
+                if (::whisperVoiceSheetView.isInitialized) {
+                    whisperVoiceSheetView.setTranscript("")
+                    whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+                }
             }
         }
         if (!::keyboardView.isInitialized) return
@@ -681,6 +735,12 @@ class ShantiInputMethodService : InputMethodService() {
         }
         if (panel == ImePanel.VOICE) {
             refreshWhisperSheet()
+            if (whisperAudioRecorder.hasPermission() &&
+                whisperModelManager.resolveActiveModelFile(preferredWhisperModel) != null &&
+                !whisperAudioRecorder.isRecording()
+            ) {
+                startWhisperRecording()
+            }
         }
         val showKeyboard = panel == ImePanel.KEYBOARD &&
             (!isHardKeyboardConnected() || showSoftWithHardKb || hardKbSoftToggledOpen)
@@ -767,8 +827,13 @@ class ShantiInputMethodService : InputMethodService() {
     private fun toggleWhisperRecording() {
         if (whisperAudioRecorder.isRecording()) {
             stopWhisperRecording()
-            return
+        } else {
+            startWhisperRecording()
         }
+    }
+
+    private fun startWhisperRecording() {
+        if (whisperAudioRecorder.isRecording()) return
         if (!whisperAudioRecorder.hasPermission()) {
             whisperVoiceSheetView.setState(
                 WhisperVoiceSheetView.VoiceState.ERROR,
@@ -785,30 +850,60 @@ class ShantiInputMethodService : InputMethodService() {
             )
             return
         }
+        if (jniBridge.getComposing().isNotEmpty()) {
+            jniBridge.finishComposing()
+            jniBridge.clearComposing()
+            if (::candidatesView.isInitialized) candidatesView.clear()
+        }
+        val sessionId = voiceSessionId.incrementAndGet()
+        lastLiveSampleCount = 0
+        lastLiveTranscript = ""
+        livePassRunning.set(false)
+        whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+        whisperVoiceSheetView.setTranscript("")
+
         val started = whisperAudioRecorder.start(
             onAmplitude = { rms -> whisperVoiceSheetView.updateAmplitude(rms) },
             silenceAutoStopMs = if (whisperAutoStop) 1800L else 0L,
             onSilenceAutoStop = {
-                whisperVoiceSheetView.post { stopWhisperRecording() }
+                whisperVoiceSheetView.post {
+                    if (sessionId == voiceSessionId.get()) {
+                        stopWhisperRecording()
+                    }
+                }
             },
             onError = { err ->
                 whisperVoiceSheetView.post {
-                    whisperVoiceSheetView.setState(
-                        WhisperVoiceSheetView.VoiceState.ERROR,
-                        err.message ?: "Voice input unavailable",
-                    )
+                    if (sessionId == voiceSessionId.get()) {
+                        whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+                        whisperVoiceSheetView.setState(
+                            WhisperVoiceSheetView.VoiceState.ERROR,
+                            err.message ?: "Voice input unavailable",
+                        )
+                    }
                 }
             },
         )
         if (started) {
-            whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.LISTENING)
+            whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.LISTENING, "Live typing...")
+            whisperVoiceSheetView.postDelayed(liveTranscribeRunnable, 1200L)
         }
     }
 
     private fun stopWhisperRecording() {
+        whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+        val sessionId = voiceSessionId.incrementAndGet()
         val samples = whisperAudioRecorder.stop()
         if (samples.isEmpty()) {
+            lastLiveTranscript = ""
+            jniBridge.setComposingText("")
+            jniBridge.finishComposing()
+            whisperVoiceSheetView.setTranscript("")
             whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+            return
+        }
+        if (samples.size - lastLiveSampleCount < 4800 && lastLiveTranscript.isNotBlank()) {
+            commitVoiceTextAndClose(lastLiveTranscript)
             return
         }
         val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
@@ -820,7 +915,7 @@ class ShantiInputMethodService : InputMethodService() {
             )
             return
         }
-        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.TRANSCRIBING, "Transcribing...")
+        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.TRANSCRIBING, "Finishing...")
         val langCode = whisperLanguage.code
         whisperExecutor.execute {
             val result = runCatching {
@@ -828,25 +923,50 @@ class ShantiInputMethodService : InputMethodService() {
                 engine.transcribe(modelFile.absolutePath, langCode, samples.toList())
             }
             whisperVoiceSheetView.post {
+                if (sessionId != voiceSessionId.get()) return@post
                 result.onSuccess { text ->
                     val trimmed = text.trim()
                     if (trimmed.isNotEmpty()) {
-                        whisperVoiceSheetView.setTranscript(trimmed)
-                        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.READY)
+                        commitVoiceTextAndClose(trimmed)
+                    } else if (lastLiveTranscript.isNotBlank()) {
+                        commitVoiceTextAndClose(lastLiveTranscript)
                     } else {
+                        lastLiveTranscript = ""
+                        jniBridge.setComposingText("")
+                        jniBridge.finishComposing()
+                        whisperVoiceSheetView.setTranscript("")
                         whisperVoiceSheetView.setState(
                             WhisperVoiceSheetView.VoiceState.IDLE,
                             "No speech detected",
                         )
+                        showPanel(ImePanel.KEYBOARD)
                     }
                 }.onFailure { err ->
-                    whisperVoiceSheetView.setState(
-                        WhisperVoiceSheetView.VoiceState.ERROR,
-                        err.message ?: "Transcription failed",
-                    )
+                    if (lastLiveTranscript.isNotBlank()) {
+                        commitVoiceTextAndClose(lastLiveTranscript)
+                    } else {
+                        jniBridge.setComposingText("")
+                        jniBridge.finishComposing()
+                        whisperVoiceSheetView.setState(
+                            WhisperVoiceSheetView.VoiceState.ERROR,
+                            err.message ?: "Transcription failed",
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun commitVoiceTextAndClose(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isNotEmpty()) {
+            jniBridge.commitText("$trimmed ")
+            jniBridge.clearComposing()
+        }
+        lastLiveTranscript = ""
+        whisperVoiceSheetView.setTranscript("")
+        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
+        showPanel(ImePanel.KEYBOARD)
     }
 
     private fun cycleWhisperLanguage() {
@@ -859,9 +979,14 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun cancelWhisperVoice() {
+        voiceSessionId.incrementAndGet()
+        whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
         if (whisperAudioRecorder.isRecording()) {
             whisperAudioRecorder.stop()
         }
+        lastLiveTranscript = ""
+        jniBridge.setComposingText("")
+        jniBridge.finishComposing()
         whisperVoiceSheetView.setTranscript("")
         whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
         showPanel(ImePanel.KEYBOARD)
@@ -1361,6 +1486,9 @@ class ShantiInputMethodService : InputMethodService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::whisperVoiceSheetView.isInitialized) {
+            whisperVoiceSheetView.removeCallbacks(liveTranscribeRunnable)
+        }
         if (::whisperAudioRecorder.isInitialized) {
             whisperAudioRecorder.release()
         }

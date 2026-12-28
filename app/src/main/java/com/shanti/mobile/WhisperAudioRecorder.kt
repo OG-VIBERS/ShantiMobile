@@ -35,6 +35,17 @@ class WhisperAudioRecorder(private val context: Context) {
     /** Returns `true` while audio capture is active. */
     fun isRecording(): Boolean = recording
 
+    /** Returns the number of PCM samples captured so far without stopping recording. */
+    fun sampleCount(): Int = synchronized(bufferLock) { totalSamples }
+
+    /**
+     * Copies all captured 16 kHz mono float32 PCM samples into a single [FloatArray]
+     * without stopping active capture.
+     */
+    fun snapshotSamples(): FloatArray = synchronized(bufferLock) {
+        copyChunksLocked()
+    }
+
     /**
      * Starts capturing 16 kHz mono float32 PCM audio.
      *
@@ -110,6 +121,7 @@ class WhisperAudioRecorder(private val context: Context) {
         val thread = Thread({
             val readBuffer = FloatArray(READ_CHUNK_SAMPLES)
             var consecutiveSilenceMs = 0L
+            var hasDetectedSpeech = false
 
             while (recording) {
                 val readCount = record.read(
@@ -130,15 +142,16 @@ class WhisperAudioRecorder(private val context: Context) {
 
                     if (silenceAutoStopMs > 0L) {
                         val chunkMs = (readCount.toLong() * 1000L) / SAMPLE_RATE_HZ
-                        if (WhisperModelManager.isSilence(rms, silenceThreshold)) {
+                        if (!WhisperModelManager.isSilence(rms, silenceThreshold)) {
+                            hasDetectedSpeech = true
+                            consecutiveSilenceMs = 0L
+                        } else if (hasDetectedSpeech) {
                             consecutiveSilenceMs += chunkMs
                             if (consecutiveSilenceMs >= silenceAutoStopMs) {
                                 recording = false
                                 onSilenceAutoStop?.invoke()
                                 break
                             }
-                        } else {
-                            consecutiveSilenceMs = 0L
                         }
                     }
                 } else if (readCount < 0) {
@@ -187,16 +200,21 @@ class WhisperAudioRecorder(private val context: Context) {
         record?.release()
 
         synchronized(bufferLock) {
-            val output = FloatArray(totalSamples)
-            var offset = 0
-            for (chunk in chunks) {
-                System.arraycopy(chunk, 0, output, offset, chunk.size)
-                offset += chunk.size
-            }
+            val output = copyChunksLocked()
             chunks.clear()
             totalSamples = 0
             return output
         }
+    }
+
+    private fun copyChunksLocked(): FloatArray {
+        val output = FloatArray(totalSamples)
+        var offset = 0
+        for (chunk in chunks) {
+            System.arraycopy(chunk, 0, output, offset, chunk.size)
+            offset += chunk.size
+        }
+        return output
     }
 
     /** Releases any active recorder resources cleanly. */

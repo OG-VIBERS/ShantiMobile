@@ -39,6 +39,7 @@ class EmojiPanelView @JvmOverloads constructor(
     private val primaryContainerColor: Int
     private val onPrimaryContainerColor: Int
     private val actionColor: Int
+    private val onActionColor: Int
 
     private var onEmojiSelected: ((String) -> Unit)? = null
     private var onBackspaceListener: (() -> Unit)? = null
@@ -57,6 +58,7 @@ class EmojiPanelView @JvmOverloads constructor(
                 com.google.android.material.R.attr.colorPrimaryContainer,
                 com.google.android.material.R.attr.colorOnPrimaryContainer,
                 com.google.android.material.R.attr.colorSecondaryContainer,
+                com.google.android.material.R.attr.colorOnSecondaryContainer,
             ),
         ).use { ta ->
             surfaceContainerColor = ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
@@ -64,14 +66,18 @@ class EmojiPanelView @JvmOverloads constructor(
             primaryContainerColor = ta.getColor(2, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
             onPrimaryContainerColor = ta.getColor(3, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
             actionColor = ta.getColor(4, if (isNight) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt())
+            onActionColor = ta.getColor(5, if (isNight) 0xFFE8DEF8.toInt() else 0xFF1D192B.toInt())
         }
+
+        val resolvedOnSurface = ContrastColors.ensureContrast(onSurfaceColor, surfaceContainerColor)
+        val resolvedOnAction = ContrastColors.ensureContrast(onActionColor, actionColor)
 
         setBackgroundColor(surfaceContainerColor)
         setPadding(dp(4), dp(4), dp(4), dp(2))
 
         categoryTitle = TextView(context).apply {
             textSize = 11f
-            setTextColor(onSurfaceColor)
+            setTextColor(resolvedOnSurface)
             alpha = 0.72f
             setPadding(dp(8), dp(2), dp(8), dp(2))
         }
@@ -81,7 +87,7 @@ class EmojiPanelView @JvmOverloads constructor(
             text = "Recently used emojis appear here."
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
+            setTextColor(resolvedOnSurface)
             alpha = 0.65f
             visibility = GONE
             setPadding(0, dp(32), 0, dp(32))
@@ -121,7 +127,7 @@ class EmojiPanelView @JvmOverloads constructor(
             text = "ABC"
             textSize = 11f
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
+            setTextColor(resolvedOnAction)
             background = pill(actionColor, dp(14).toFloat())
             setPadding(dp(11), dp(6), dp(11), dp(6))
             setOnClickListener { onCloseListener?.invoke() }
@@ -146,7 +152,7 @@ class EmojiPanelView @JvmOverloads constructor(
             text = "⌫"
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
+            setTextColor(resolvedOnAction)
             background = pill(actionColor, dp(14).toFloat())
             setPadding(dp(11), dp(4), dp(11), dp(4))
             setOnClickListener { onBackspaceListener?.invoke() }
@@ -178,7 +184,13 @@ class EmojiPanelView @JvmOverloads constructor(
                 textSize = 15f
                 gravity = Gravity.CENTER
                 contentDescription = cat.label
-                setTextColor(if (active) onPrimaryContainerColor else onSurfaceColor)
+                setTextColor(
+                    if (active) {
+                        ContrastColors.ensureContrast(onPrimaryContainerColor, primaryContainerColor)
+                    } else {
+                        ContrastColors.ensureContrast(onSurfaceColor, surfaceContainerColor)
+                    },
+                )
                 background = if (active) pill(primaryContainerColor, dp(12).toFloat()) else null
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 layoutParams = LayoutParams(

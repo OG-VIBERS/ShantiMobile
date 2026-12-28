@@ -33,13 +33,20 @@ class WhisperModelManagerTest {
         assertEquals(WhisperModel.SMALL, WhisperModel.fromId("SMALL"))
         assertEquals(WhisperModel.BASE, WhisperModel.fromFileName("ggml-base-q5_1.bin"))
         assertNull(WhisperModel.fromId("large"))
+        assertEquals(
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
+            WhisperModel.SMALL.downloadUrl,
+        )
 
         assertEquals("বাংলা (bn)", WhisperLanguage.BN.displayLabel)
         assertEquals("English (en)", WhisperLanguage.EN.displayLabel)
+        assertEquals("العربية (ar)", WhisperLanguage.AR.displayLabel)
         assertEquals("Auto", WhisperLanguage.AUTO.displayLabel)
         assertEquals(WhisperLanguage.EN, WhisperLanguage.BN.next())
-        assertEquals(WhisperLanguage.AUTO, WhisperLanguage.EN.next())
+        assertEquals(WhisperLanguage.AR, WhisperLanguage.EN.next())
+        assertEquals(WhisperLanguage.AUTO, WhisperLanguage.AR.next())
         assertEquals(WhisperLanguage.BN, WhisperLanguage.AUTO.next())
+        assertEquals(WhisperLanguage.AR, WhisperLanguage.fromCode("ar"))
 
         assertEquals("whisper_offline", WhisperEngine.WHISPER_OFFLINE.id)
         assertEquals("system_voice", WhisperEngine.SYSTEM_VOICE.id)
@@ -147,5 +154,14 @@ class WhisperModelManagerTest {
         assertFalse(WhisperModelManager.isSilence(0.2f))
         assertTrue(WhisperModelManager.isSilence(0.02f, threshold = 0.05f))
         assertTrue(WhisperModelManager.isSilence(Float.NaN))
+    }
+
+    @Test
+    fun ggmlMagicHeaderValidationAcceptsBothEndianVariants() {
+        assertTrue(WhisperModelManager.isValidGgmlHeader(byteArrayOf(0x67, 0x67, 0x6D, 0x6C, 0x00)))
+        assertTrue(WhisperModelManager.isValidGgmlHeader(byteArrayOf(0x6C, 0x6D, 0x67, 0x67, 0x01)))
+        assertFalse(WhisperModelManager.isValidGgmlHeader(byteArrayOf(0x67, 0x67, 0x6D)))
+        assertFalse(WhisperModelManager.isValidGgmlHeader(byteArrayOf(0x50, 0x4B, 0x03, 0x04)))
+        assertFalse(WhisperModelManager.isValidGgmlHeader(ByteArray(0)))
     }
 }

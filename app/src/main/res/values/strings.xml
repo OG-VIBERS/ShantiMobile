@@ -2,6 +2,7 @@
     <string name="app_name">ShantiMobile</string>
     <string name="ime_name">Shanti Keyboard</string>
     <string name="settings_name">Shanti Settings</string>
+    <string name="settings_navigate_back">Navigate back</string>
 
     <!-- Layout subtype names -->
     <string name="subtype_avro_phonetic">Avro Phonetic</string>
@@ -101,11 +102,21 @@
     <string name="pref_summary_layout">Choose the active keyboard layout</string>
     <string name="pref_title_preview_layout">Preview layout</string>
     <string name="pref_summary_preview_layout">Show the keycaps for the selected layout</string>
-    <string name="pref_title_install_layout">Install a layout</string>
-    <string name="pref_summary_install_layout">Add a fixed or Arabic/Kyo layout from a JSON file</string>
+    <string name="pref_title_install_layout">Custom layouts &amp; import</string>
+    <string name="pref_summary_install_layout">Import or remove fixed or Arabic/Kyo JSON layouts</string>
+    <string name="layout_import_title">Custom Layouts &amp; Import</string>
+    <string name="layout_import_description">Import a fixed Bangla/Arabic or Arabic/Kyo phonetic .json layout file using the system file picker.</string>
+    <string name="layout_import_button">Import .json layout file</string>
+    <string name="layout_import_installed_header">Installed custom layouts</string>
+    <string name="layout_import_none_installed">No custom layouts installed</string>
+    <string name="layout_remove_button">Remove</string>
+    <string name="layout_removed_success">Custom layout removed</string>
     <string name="layout_install_success">Layout installed</string>
-    <string name="layout_install_invalid">That file is not a valid layout JSON</string>
-    <string name="layout_install_phonetic">Only fixed or Arabic/Kyo layouts can be installed</string>
+    <string name="layout_install_unreadable">Could not read the selected file</string>
+    <string name="layout_install_invalid_json">Selected file is not valid JSON</string>
+    <string name="layout_install_missing_fields">Layout JSON is missing a name or layout key map</string>
+    <string name="layout_install_invalid">That file could not be loaded as a layout</string>
+    <string name="layout_install_phonetic">Unsupported Bangla phonetic layout: only fixed or Arabic/Kyo layouts can be imported</string>
 
     <!-- Layout preview dialog -->
     <string name="layout_preview_normal">Normal</string>
@@ -143,6 +154,28 @@
     <string name="pref_summary_whisper_language">Language used for Whisper speech transcription</string>
     <string name="pref_title_whisper_auto_stop">Auto-stop on silence</string>
     <string name="pref_summary_whisper_auto_stop">Stop recording automatically after speech ends</string>
+    <string name="pref_title_manage_whisper_models">Manage Whisper models</string>
+    <string name="pref_summary_manage_whisper_models">Download links, import local .bin models, and grant microphone access</string>
+    <string name="whisper_models_title">Whisper Models</string>
+    <string name="whisper_models_offline_note">Models run offline on your device. Download a quantized .bin model in your browser, then tap Import .bin model (no network or storage permissions required).</string>
+    <string name="whisper_mic_granted">Microphone permission: Granted</string>
+    <string name="whisper_mic_not_granted">Microphone permission: Not granted</string>
+    <string name="whisper_mic_grant_button">Grant Microphone Permission</string>
+    <string name="whisper_mic_denied_toast">Microphone permission is required for voice input</string>
+    <string name="whisper_download_link">Download link</string>
+    <string name="whisper_browse_all_models">Browse all models on Hugging Face</string>
+    <string name="whisper_no_browser_toast">No browser app found to open download link</string>
+    <string name="whisper_import_bin_button">Import .bin model</string>
+    <string name="whisper_import_in_progress">Importing model...</string>
+    <string name="whisper_import_success">Whisper model imported</string>
+    <string name="whisper_import_failed">Failed to import Whisper model</string>
+    <string name="whisper_import_not_bin">Selected file must be a .bin Whisper model</string>
+    <string name="whisper_import_invalid_ggml">Selected file is not a valid GGML Whisper .bin model</string>
+    <string name="whisper_model_select">Select</string>
+    <string name="whisper_model_active">Active</string>
+    <string name="whisper_model_delete">Delete</string>
+    <string name="whisper_model_deleted">Whisper model deleted</string>
+    <string name="whisper_custom_models_header">Custom imported models</string>
 
     <!-- Physical Keyboard settings -->
     <string name="pref_cat_physical_kb">Physical Keyboard</string>

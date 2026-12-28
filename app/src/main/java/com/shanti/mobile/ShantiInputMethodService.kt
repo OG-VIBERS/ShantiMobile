@@ -5,12 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
-import android.os.Build
 import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
@@ -18,6 +16,8 @@ import android.view.inputmethod.InputMethodSubtype
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
 import com.shanti.mobile.jni.JniBridge
 
@@ -47,6 +47,7 @@ class ShantiInputMethodService : InputMethodService() {
     private lateinit var clipboardManager: ClipboardManager
     private lateinit var whisperModelManager: WhisperModelManager
     private lateinit var whisperAudioRecorder: WhisperAudioRecorder
+    private var inputContainer: LinearLayout? = null
     private val clipboardHistory = ClipboardHistory()
     private val hardwareKeyboardController = HardwareKeyboardController()
     private var activePanel = ImePanel.KEYBOARD
@@ -81,6 +82,7 @@ class ShantiInputMethodService : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        PrefsMigration.migrateIfNeeded(PreferenceManager.getDefaultSharedPreferences(this))
         jniBridge = JniBridge.init(this)
         jniBridge.initEngine(filesDir.toString())
         layoutManager = LayoutManager.init(this)
@@ -120,23 +122,34 @@ class ShantiInputMethodService : InputMethodService() {
             colorOnPrimaryContainer = ta.getColor(5, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
         }
 
+        val extraBottomPx = (14f * density).toInt()
+        val navBarResId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        val rawNavBarPx = if (navBarResId > 0) resources.getDimensionPixelSize(navBarResId) else 0
+        val fallbackNavBarPx = if (rawNavBarPx > 0) rawNavBarPx else (24f * density).toInt()
+
         val container = LinearLayout(themed).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(containerBg)
-            // Reserve navigation bar height plus extra clearance for the system
-            // dismiss chevron and IME switcher icons.
-            val extraBottomPx = (14f * density).toInt()
-            setOnApplyWindowInsetsListener { view, insets ->
-                val bottom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                } else {
-                    @Suppress("DEPRECATION")
-                    insets.systemWindowInsetBottom
-                }
+            // Reserve navigation bar height immediately before first insets dispatch,
+            // plus extra clearance for the system dismiss chevron and IME switcher.
+            setPadding(0, 0, 0, fallbackNavBarPx + extraBottomPx)
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                val gestureBottom = insets.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures()).bottom
+                val bottom = maxOf(navBottom, gestureBottom)
                 view.setPadding(0, 0, 0, bottom + extraBottomPx)
                 insets
             }
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    ViewCompat.requestApplyInsets(v)
+                }
+
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
         }
+        inputContainer = container
+        container.post { ViewCompat.requestApplyInsets(container) }
 
         // Single inline suggestion bar: Candidates + Clipboard + Mic (no separate topbar).
         val topBar = LinearLayout(themed).apply {
@@ -304,7 +317,7 @@ class ShantiInputMethodService : InputMethodService() {
                     commitDirectText(text)
                     showPanel(ImePanel.KEYBOARD)
                 },
-                onOpenModels = { openSettings() },
+                onOpenModels = { openSettings(ShantiSettingsActivity.SECTION_WHISPER_MODELS) },
             )
         }
 
@@ -356,6 +369,10 @@ class ShantiInputMethodService : InputMethodService() {
         resetModifiers()
         applySubtypeOrSavedLayout()
         updateCandidates()
+        inputContainer?.let { container ->
+            ViewCompat.requestApplyInsets(container)
+            container.post { ViewCompat.requestApplyInsets(container) }
+        }
     }
 
     override fun onCurrentInputMethodSubtypeChanged(newSubtype: InputMethodSubtype) {
@@ -662,9 +679,12 @@ class ShantiInputMethodService : InputMethodService() {
         if (text.isNotBlank()) clipboardHistory.add(text)
     }
 
-    private fun openSettings() {
+    private fun openSettings(section: String? = null) {
         val intent = Intent(this, ShantiSettingsActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (section != null) {
+                putExtra(ShantiSettingsActivity.EXTRA_OPEN_SECTION, section)
+            }
         }
         startActivity(intent)
     }
@@ -693,6 +713,7 @@ class ShantiInputMethodService : InputMethodService() {
         val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
         val badgeModel = WhisperModel.fromFileName(modelFile?.name) ?: preferredWhisperModel
         val badgeSuffix = if (modelFile != null) "Offline" else "No model"
+        whisperVoiceSheetView.setModelAvailable(modelFile != null)
         whisperVoiceSheetView.setModelBadge("${badgeModel.badgeLabel} · $badgeSuffix")
         whisperVoiceSheetView.setLanguage(whisperLanguage)
         if (!whisperAudioRecorder.isRecording()) {
@@ -714,9 +735,10 @@ class ShantiInputMethodService : InputMethodService() {
         }
         val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
         if (modelFile == null) {
+            whisperVoiceSheetView.setModelAvailable(false)
             whisperVoiceSheetView.setState(
                 WhisperVoiceSheetView.VoiceState.ERROR,
-                "No offline model installed — tap Models",
+                "No offline model installed - tap Models to download or import",
             )
             return
         }

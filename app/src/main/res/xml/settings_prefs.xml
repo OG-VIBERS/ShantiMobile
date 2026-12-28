@@ -156,6 +156,11 @@
             android:title="@string/pref_title_whisper_auto_stop"
             android:summary="@string/pref_summary_whisper_auto_stop"
             android:defaultValue="true" />
+
+        <Preference
+            android:key="manage_whisper_models"
+            android:title="@string/pref_title_manage_whisper_models"
+            android:summary="@string/pref_summary_manage_whisper_models" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_cat_physical_kb">

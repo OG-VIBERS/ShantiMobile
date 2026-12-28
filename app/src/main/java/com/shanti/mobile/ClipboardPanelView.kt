@@ -32,6 +32,7 @@ class ClipboardPanelView @JvmOverloads constructor(
     private val primaryContainerColor: Int
     private val onPrimaryContainerColor: Int
     private val actionColor: Int
+    private val onActionColor: Int
 
     private var onPasteListener: ((String) -> Unit)? = null
     private var onPinListener: ((Long) -> Unit)? = null
@@ -54,6 +55,7 @@ class ClipboardPanelView @JvmOverloads constructor(
                 com.google.android.material.R.attr.colorPrimaryContainer,
                 com.google.android.material.R.attr.colorOnPrimaryContainer,
                 com.google.android.material.R.attr.colorSecondaryContainer,
+                com.google.android.material.R.attr.colorOnSecondaryContainer,
             ),
         ).use { ta ->
             surfaceContainerColor = ta.getColor(0, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
@@ -65,6 +67,7 @@ class ClipboardPanelView @JvmOverloads constructor(
             primaryContainerColor = ta.getColor(5, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
             onPrimaryContainerColor = ta.getColor(6, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
             actionColor = ta.getColor(7, if (isNight) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt())
+            onActionColor = ta.getColor(8, if (isNight) 0xFFE8DEF8.toInt() else 0xFF1D192B.toInt())
         }
 
         setBackgroundColor(surfaceContainerColor)
@@ -81,14 +84,14 @@ class ClipboardPanelView @JvmOverloads constructor(
             text = "Clipboard"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(onSurfaceColor)
+            setTextColor(ContrastColors.ensureContrast(onSurfaceColor, surfaceContainerColor))
             layoutParams = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         val closeBtn = TextView(context).apply {
             text = "ABC"
             textSize = 11f
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
+            setTextColor(ContrastColors.ensureContrast(onActionColor, actionColor))
             background = pillDrawable(actionColor, dp(12).toFloat())
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener { onCloseListener?.invoke() }
@@ -133,13 +136,15 @@ class ClipboardPanelView @JvmOverloads constructor(
                 text = "Copied text will appear here."
                 textSize = 12f
                 gravity = Gravity.CENTER
-                setTextColor(onSurfaceColor)
+                setTextColor(ContrastColors.ensureContrast(onSurfaceColor, surfaceContainerColor))
                 alpha = 0.65f
                 setPadding(0, dp(28), 0, dp(28))
             }
             listContainer.addView(empty)
             return
         }
+
+        val cardTextColor = ContrastColors.ensureContrast(onSurfaceColor, cardColor)
 
         for (item in items) {
             val row = LinearLayout(context).apply {
@@ -162,19 +167,21 @@ class ClipboardPanelView @JvmOverloads constructor(
                 textSize = 13f
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
-                setTextColor(onSurfaceColor)
+                setTextColor(cardTextColor)
                 layoutParams = LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener { onPasteListener?.invoke(item.text) }
             }
 
+            val pinBg = if (item.pinned) primaryContainerColor else surfaceContainerHighColor
+            val pinFg = ContrastColors.ensureContrast(
+                if (item.pinned) onPrimaryContainerColor else onSurfaceColor,
+                pinBg,
+            )
             val pinBtn = TextView(context).apply {
                 text = if (item.pinned) "Pinned" else "Pin"
                 textSize = 11f
-                setTextColor(if (item.pinned) onPrimaryContainerColor else onSurfaceColor)
-                background = pillDrawable(
-                    if (item.pinned) primaryContainerColor else surfaceContainerHighColor,
-                    dp(10).toFloat(),
-                )
+                setTextColor(pinFg)
+                background = pillDrawable(pinBg, dp(10).toFloat())
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 layoutParams = LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -187,7 +194,7 @@ class ClipboardPanelView @JvmOverloads constructor(
                 text = "✕"
                 textSize = 12f
                 gravity = Gravity.CENTER
-                setTextColor(onSurfaceColor)
+                setTextColor(cardTextColor)
                 alpha = 0.75f
                 setPadding(dp(8), dp(4), dp(8), dp(4))
                 setOnClickListener { onDeleteListener?.invoke(item.id) }

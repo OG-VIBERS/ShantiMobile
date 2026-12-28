@@ -160,6 +160,22 @@ class WhisperModelManager(noBackupDir: File) {
     companion object {
         const val DEFAULT_SILENCE_THRESHOLD = 0.015f
 
+        /**
+         * Returns `true` when [bytes] begins with the 4-byte GGML file magic
+         * (`"ggml"` big-endian or `"lmgg"` little-endian).
+         */
+        @JvmStatic
+        fun isValidGgmlHeader(bytes: ByteArray): Boolean {
+            if (bytes.size < 4) return false
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            val b2 = bytes[2].toInt() and 0xFF
+            val b3 = bytes[3].toInt() and 0xFF
+            val isBigEndianMagic = b0 == 0x67 && b1 == 0x67 && b2 == 0x6D && b3 == 0x6C
+            val isLittleEndianMagic = b0 == 0x6C && b1 == 0x6D && b2 == 0x67 && b3 == 0x67
+            return isBigEndianMagic || isLittleEndianMagic
+        }
+
         /** Computes root-mean-square amplitude for mono PCM float samples. */
         @JvmStatic
         fun computeRms(samples: FloatArray): Float {

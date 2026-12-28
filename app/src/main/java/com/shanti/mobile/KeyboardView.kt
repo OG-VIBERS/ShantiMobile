@@ -3,6 +3,7 @@ package com.shanti.mobile
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.media.AudioManager
@@ -42,6 +43,7 @@ class KeyboardView @JvmOverloads constructor(
     private var surfaceColor = 0
     private var containerColor = 0
     private var actionColor = 0
+    private var onActionColor = 0
     private var onSurfaceColor = 0
     private var primaryColor = 0
     private var onPrimaryColor = 0xFFFFFFFF.toInt()
@@ -147,6 +149,7 @@ class KeyboardView @JvmOverloads constructor(
     /** Reusable bounds to avoid per-draw allocations. */
     private val textBounds = Rect()
     private val keyRect = RectF()
+    private val arrowPath = Path()
 
     init {
         keyPaint.style = Paint.Style.FILL
@@ -178,6 +181,7 @@ class KeyboardView @JvmOverloads constructor(
             com.google.android.material.R.attr.colorPrimary,
             com.google.android.material.R.attr.colorOnPrimary,
             com.google.android.material.R.attr.colorSecondaryContainer,
+            com.google.android.material.R.attr.colorOnSecondaryContainer,
             com.google.android.material.R.attr.colorOutline,
             com.google.android.material.R.attr.colorSurfaceContainer,
             com.google.android.material.R.attr.colorSurfaceContainerHigh,
@@ -189,10 +193,11 @@ class KeyboardView @JvmOverloads constructor(
             primaryColor = ta.getColor(2, if (isNight) 0xFFD0BCFF.toInt() else 0xFF6750A4.toInt())
             onPrimaryColor = ta.getColor(3, if (isNight) 0xFF381E72.toInt() else 0xFFFFFFFF.toInt())
             actionColor = ta.getColor(4, if (isNight) 0xFF4A4458.toInt() else 0xFFE8DEF8.toInt())
-            outlineColor = ta.getColor(5, 0xFF49454F.toInt())
-            containerColor = ta.getColor(6, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
-            surfaceContainerHighColor = ta.getColor(7, if (isNight) 0xFF2B2930.toInt() else 0xFFECE6F0.toInt())
-            val highest = ta.getColor(8, if (isNight) 0xFF36343B.toInt() else 0xFFFFFFFF.toInt())
+            onActionColor = ta.getColor(5, if (isNight) 0xFFE8DEF8.toInt() else 0xFF1D192B.toInt())
+            outlineColor = ta.getColor(6, 0xFF49454F.toInt())
+            containerColor = ta.getColor(7, if (isNight) 0xFF211F26.toInt() else 0xFFF3EDF7.toInt())
+            surfaceContainerHighColor = ta.getColor(8, if (isNight) 0xFF2B2930.toInt() else 0xFFECE6F0.toInt())
+            val highest = ta.getColor(9, if (isNight) 0xFF36343B.toInt() else 0xFFFFFFFF.toInt())
             surfaceColor = if (isNight) highest else 0xFFFFFFFF.toInt()
             if (!isNight && rawSurface != 0) {
                 // Keep crisp white letter keys over surfaceContainer in light mode.
@@ -407,43 +412,60 @@ class KeyboardView @JvmOverloads constructor(
         val keyY = y + pressShiftY
 
         val fillPaint = if (isPressed) keyPaint else shadowPaint
-        fillPaint.color = when {
+        val fillColor = when {
             usePrimary -> primaryColor
             key.role == KeyRole.ACTION -> actionColor
             else -> surfaceColor
         }
+        fillPaint.color = fillColor
         keyRect.set(x, keyY, x + width, keyY + height)
         canvas.drawRoundRect(keyRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
+        val preferredTextColor = when {
+            usePrimary -> onPrimaryColor
+            key.role == KeyRole.ACTION -> onActionColor
+            else -> onSurfaceColor
+        }
+        val textColor = ContrastColors.ensureContrast(preferredTextColor, fillColor)
+
         // Caps Lock LED indicator dot
         if (key.primaryCode == KeyEvent.KEYCODE_CAPS_LOCK) {
-            hudPaint.color = if (capsLock) onPrimaryColor else outlineColor
+            hudPaint.color = if (capsLock) textColor else ContrastColors.ensureContrast(outlineColor, fillColor)
             canvas.drawCircle(x + 5f * density, keyY + 5f * density, 2.2f * density, hudPaint)
         }
 
-        val textColor = if (usePrimary) onPrimaryColor else onSurfaceColor
         val legend = secondaryLegend(key)
 
         // Top-right secondary legend (phonetic Bangla hint or shifted symbol)
         if (legend != null && !usePrimary) {
-            val (subText, isPhonetic) = legend
-            subPaint.color = if (isPhonetic) primaryColor else onSurfaceColor
-            subPaint.alpha = if (isPhonetic) 215 else 150
-            subPaint.textSize = if (isPhonetic) 8.5f * density else 8f * density
+            val (rawSubText, isPhonetic) = legend
+            val subText = KeyLabelFormatter.displayLabel(rawSubText)
+            val baseSubColor = if (isPhonetic) primaryColor else onSurfaceColor
+            subPaint.color = ContrastColors.ensureContrast(baseSubColor, fillColor)
+            subPaint.alpha = if (isPhonetic) 225 else 175
+            subPaint.textSize = when {
+                KeyLabelFormatter.isSpecialToken(subText) -> 6.5f * density
+                isPhonetic -> 8.5f * density
+                else -> 8f * density
+            }
             canvas.drawText(subText, x + width - 3f * density, keyY + 9.5f * density, subPaint)
             subPaint.alpha = 255
         }
 
-        val label = activeText(key)
-        val displayLabel = if (key.role == KeyRole.SPACE) "‹  $label  ›" else label
+        val rawLabel = activeText(key)
+        val formattedLabel = KeyLabelFormatter.displayLabel(rawLabel)
+        val isToken = KeyLabelFormatter.isSpecialToken(formattedLabel)
+        val displayLabel = if (key.role == KeyRole.SPACE) "‹  $formattedLabel  ›" else formattedLabel
         labelPaint.color = textColor
         labelPaint.textSize = when {
             key.role == KeyRole.SPACE -> 10f * density
-            key.role == KeyRole.ACTION && label.length > 2 -> 9.5f * density
-            label.length > 2 -> 10f * density
+            isToken -> 8.5f * density
+            key.role == KeyRole.ACTION && formattedLabel.length > 2 -> 9.5f * density
+            formattedLabel.length > 2 -> 10f * density
             else -> 13f * density
         }
-        val maxLabelW = (width - 4f * density).coerceAtLeast(1f)
+        val horizontalInset = if (isToken) 2.5f * density else 4f * density
+        val maxLabelW = (width - horizontalInset).coerceAtLeast(1f)
         val measuredW = labelPaint.measureText(displayLabel)
         if (measuredW > maxLabelW) {
             labelPaint.textSize *= maxLabelW / measuredW
@@ -479,28 +501,64 @@ class KeyboardView @JvmOverloads constructor(
             else -> false
         }
 
-        fun drawArrowBox(bx: Float, by: Float, bw: Float, bh: Float, glyph: String, dir: NavDirection, textSizeDp: Float) {
+        fun drawArrowBox(
+            bx: Float,
+            by: Float,
+            bw: Float,
+            bh: Float,
+            dir: NavDirection,
+            triangleSizeDp: Float,
+        ) {
             val active = isArrowActive(dir)
             val shiftY = if (active) 1.5f * density else 0f
             val fillPaint = if (active) keyPaint else shadowPaint
-            fillPaint.color = if (active) primaryColor else actionColor
+            val fillColor = if (active) primaryColor else actionColor
+            fillPaint.color = fillColor
             keyRect.set(bx, by + shiftY, bx + bw, by + shiftY + bh)
             canvas.drawRoundRect(keyRect, smallRadius, smallRadius, fillPaint)
 
-            labelPaint.color = if (active) onPrimaryColor else onSurfaceColor
-            labelPaint.textSize = textSizeDp * density
-            labelPaint.getTextBounds(glyph, 0, glyph.length, textBounds)
-            canvas.drawText(glyph, bx + bw / 2f, by + shiftY + bh / 2f + textBounds.height() / 2f, labelPaint)
+            val preferredFg = if (active) onPrimaryColor else onActionColor
+            labelPaint.color = ContrastColors.ensureContrast(preferredFg, fillColor)
+
+            val cx = bx + bw / 2f
+            val cy = by + shiftY + bh / 2f
+            val half = (triangleSizeDp * density) / 2f
+            arrowPath.reset()
+            when (dir) {
+                NavDirection.LEFT -> {
+                    arrowPath.moveTo(cx - half, cy)
+                    arrowPath.lineTo(cx + half * 0.75f, cy - half)
+                    arrowPath.lineTo(cx + half * 0.75f, cy + half)
+                }
+                NavDirection.RIGHT -> {
+                    arrowPath.moveTo(cx + half, cy)
+                    arrowPath.lineTo(cx - half * 0.75f, cy - half)
+                    arrowPath.lineTo(cx - half * 0.75f, cy + half)
+                }
+                NavDirection.UP -> {
+                    arrowPath.moveTo(cx, cy - half * 0.8f)
+                    arrowPath.lineTo(cx - half, cy + half * 0.75f)
+                    arrowPath.lineTo(cx + half, cy + half * 0.75f)
+                }
+                NavDirection.DOWN -> {
+                    arrowPath.moveTo(cx, cy + half * 0.8f)
+                    arrowPath.lineTo(cx - half, cy - half * 0.75f)
+                    arrowPath.lineTo(cx + half, cy - half * 0.75f)
+                }
+                else -> Unit
+            }
+            arrowPath.close()
+            canvas.drawPath(arrowPath, labelPaint)
         }
 
         // Left
-        drawArrowBox(x, y, colW, height, "◀", NavDirection.LEFT, 10f)
+        drawArrowBox(x, y, colW, height, NavDirection.LEFT, 9f)
         // Center stacked Up / Down
         val midX = x + colW + innerGap
-        drawArrowBox(midX, y, colW, halfH, "▲", NavDirection.UP, 8.5f)
-        drawArrowBox(midX, y + halfH + innerGap, colW, halfH, "▼", NavDirection.DOWN, 8.5f)
+        drawArrowBox(midX, y, colW, halfH, NavDirection.UP, 7.5f)
+        drawArrowBox(midX, y + halfH + innerGap, colW, halfH, NavDirection.DOWN, 7.5f)
         // Right
-        drawArrowBox(midX + colW + innerGap, y, colW, height, "▶", NavDirection.RIGHT, 10f)
+        drawArrowBox(midX + colW + innerGap, y, colW, height, NavDirection.RIGHT, 9f)
     }
 
     private fun drawJoystickHud(canvas: Canvas) {

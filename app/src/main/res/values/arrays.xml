@@ -147,10 +147,12 @@
         <item>Auto-detect</item>
         <item>Bangla (bn)</item>
         <item>English (en)</item>
+        <item>العربية (ar)</item>
     </string-array>
     <string-array name="whisper_language_values">
         <item>auto</item>
         <item>bn</item>
         <item>en</item>
+        <item>ar</item>
     </string-array>
 </resources>

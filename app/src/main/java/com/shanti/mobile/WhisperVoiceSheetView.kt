@@ -68,6 +68,7 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
     private var currentLanguage: WhisperLanguage = WhisperLanguage.BN
     private var currentState: VoiceState = VoiceState.IDLE
     private var currentTranscript: String = ""
+    private var hasInstalledModel: Boolean = true
 
     private var onToggleRecordListener: (() -> Unit)? = null
     private var onCycleLanguageListener: (() -> Unit)? = null
@@ -120,12 +121,15 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38))
         }
 
+        val resolvedOnSecondary = ContrastColors.ensureContrast(onSecondaryContainerColor, secondaryContainerColor)
+        val resolvedOnSurfaceHigh = ContrastColors.ensureContrast(onSurfaceColor, surfaceContainerHighColor)
+
         languagePill = TextView(context).apply {
             text = currentLanguage.displayLabel
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(onSecondaryContainerColor)
+            setTextColor(resolvedOnSecondary)
             background = pillDrawable(secondaryContainerColor, dp(16).toFloat())
             setPadding(dp(12), dp(6), dp(12), dp(6))
             minHeight = dp(34)
@@ -138,8 +142,8 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             text = "Small Q5 · Offline"
             textSize = 11f
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
-            alpha = 0.78f
+            setTextColor(resolvedOnSurfaceHigh)
+            alpha = 0.85f
             background = pillDrawable(surfaceContainerHighColor, dp(12).toFloat(), outlineColor)
             setPadding(dp(10), dp(4), dp(10), dp(4))
             layoutParams = LayoutParams(
@@ -159,7 +163,7 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(onSurfaceColor)
+            setTextColor(resolvedOnSurfaceHigh)
             background = pillDrawable(surfaceContainerHighColor, dp(16).toFloat())
             setPadding(dp(12), dp(6), dp(12), dp(6))
             minHeight = dp(34)
@@ -197,8 +201,8 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
         transcriptText = TextView(context).apply {
             text = "Recognized text will appear here"
             textSize = 13f
-            setTextColor(onSurfaceColor)
-            alpha = 0.55f
+            setTextColor(resolvedOnSurfaceHigh)
+            alpha = 0.68f
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
 
@@ -223,7 +227,7 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(onSecondaryContainerColor)
+            setTextColor(resolvedOnSecondary)
             background = pillDrawable(secondaryContainerColor, dp(24).toFloat())
             minWidth = dp(76)
             minHeight = dp(48)
@@ -302,16 +306,29 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
         modelBadge.text = label
     }
 
+    fun setModelAvailable(available: Boolean) {
+        hasInstalledModel = available
+    }
+
     fun setState(state: VoiceState, statusOverride: String? = null) {
         currentState = state
         statusText.text = statusOverride ?: when (state) {
-            VoiceState.IDLE -> "Tap mic to speak"
+            VoiceState.IDLE -> if (hasInstalledModel) {
+                "Tap mic to speak"
+            } else {
+                "No offline model installed - tap Models to download or import"
+            }
             VoiceState.LISTENING -> "Listening..."
             VoiceState.TRANSCRIBING -> "Transcribing with Whisper..."
             VoiceState.READY -> "Ready to insert"
             VoiceState.ERROR -> "Voice input unavailable"
         }
-        statusText.setTextColor(if (state == VoiceState.ERROR) errorColor else primaryColor)
+        statusText.setTextColor(
+            ContrastColors.ensureContrast(
+                if (state == VoiceState.ERROR) errorColor else primaryColor,
+                surfaceContainerColor,
+            ),
+        )
 
         waveformView.setMode(
             active = state == VoiceState.LISTENING,
@@ -326,7 +343,10 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
         recordButton.contentDescription = if (isListening) "Stop recording" else "Start recording"
 
         val btnBg = if (isListening) errorColor else primaryColor
-        val btnFg = if (isListening) onErrorColor else onPrimaryColor
+        val btnFg = ContrastColors.ensureContrast(
+            if (isListening) onErrorColor else onPrimaryColor,
+            btnBg,
+        )
         recordButton.setTextColor(btnFg)
         recordButton.background = pillDrawable(btnBg, dp(24).toFloat())
 
@@ -360,12 +380,14 @@ class WhisperVoiceSheetView @JvmOverloads constructor(
     private fun updateInsertButton() {
         val enabled = currentTranscript.isNotBlank()
         insertButton.isEnabled = enabled
-        insertButton.alpha = if (enabled) 1f else 0.45f
-        insertButton.setTextColor(if (enabled) onPrimaryContainerColor else onSurfaceColor)
-        insertButton.background = pillDrawable(
-            if (enabled) primaryContainerColor else surfaceContainerHighColor,
-            dp(24).toFloat(),
+        insertButton.alpha = if (enabled) 1f else 0.55f
+        val insertBg = if (enabled) primaryContainerColor else surfaceContainerHighColor
+        val insertFg = ContrastColors.ensureContrast(
+            if (enabled) onPrimaryContainerColor else onSurfaceColor,
+            insertBg,
         )
+        insertButton.setTextColor(insertFg)
+        insertButton.background = pillDrawable(insertBg, dp(24).toFloat())
     }
 
     private fun pillDrawable(

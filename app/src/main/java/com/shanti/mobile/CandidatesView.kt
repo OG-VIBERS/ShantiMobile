@@ -86,6 +86,9 @@ class CandidatesView @JvmOverloads constructor(
     }
 
     private fun loadThemeColors() {
+        val isNight = (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
         val attrs = intArrayOf(
             com.google.android.material.R.attr.colorSurfaceContainerHigh,
             com.google.android.material.R.attr.colorPrimaryContainer,
@@ -96,13 +99,13 @@ class CandidatesView @JvmOverloads constructor(
             com.google.android.material.R.attr.colorOnPrimary,
         )
         context.theme.obtainStyledAttributes(attrs).use { ta ->
-            barBgColor = ta.getColor(0, 0xFFECE6F0.toInt())
-            primaryContainerColor = ta.getColor(1, 0xFFEADDFF.toInt())
-            onPrimaryContainerColor = ta.getColor(2, 0xFF21005D.toInt())
-            textColor = ta.getColor(3, 0xFF1D1B20.toInt())
-            outlineColor = ta.getColor(4, 0xFFCAC4D0.toInt())
-            selectedColor = ta.getColor(5, 0xFF6750A4.toInt())
-            onSelectedTextColor = ta.getColor(6, 0xFFFFFFFF.toInt())
+            barBgColor = ta.getColor(0, if (isNight) 0xFF2B2930.toInt() else 0xFFECE6F0.toInt())
+            primaryContainerColor = ta.getColor(1, if (isNight) 0xFF4F378B.toInt() else 0xFFEADDFF.toInt())
+            onPrimaryContainerColor = ta.getColor(2, if (isNight) 0xFFEADDFF.toInt() else 0xFF21005D.toInt())
+            textColor = ta.getColor(3, if (isNight) 0xFFE6E0E9.toInt() else 0xFF1D1B20.toInt())
+            outlineColor = ta.getColor(4, if (isNight) 0xFF938F99.toInt() else 0xFFCAC4D0.toInt())
+            selectedColor = ta.getColor(5, if (isNight) 0xFFD0BCFF.toInt() else 0xFF6750A4.toInt())
+            onSelectedTextColor = ta.getColor(6, if (isNight) 0xFF381E72.toInt() else 0xFFFFFFFF.toInt())
         }
     }
 
@@ -243,17 +246,17 @@ class CandidatesView @JvmOverloads constructor(
             isPressed -> {
                 chipPaint.color = selectedColor
                 canvas.drawRoundRect(chipRect, cornerRadiusPx, cornerRadiusPx, chipPaint)
-                textPaint.color = onSelectedTextColor
+                textPaint.color = ContrastColors.ensureContrast(onSelectedTextColor, selectedColor)
             }
             isTop -> {
                 chipPaint.color = primaryContainerColor
                 canvas.drawRoundRect(chipRect, cornerRadiusPx, cornerRadiusPx, chipPaint)
-                textPaint.color = onPrimaryContainerColor
+                textPaint.color = ContrastColors.ensureContrast(onPrimaryContainerColor, primaryContainerColor)
             }
             else -> {
                 strokePaint.color = outlineColor
                 canvas.drawRoundRect(chipRect, cornerRadiusPx, cornerRadiusPx, strokePaint)
-                textPaint.color = textColor
+                textPaint.color = ContrastColors.ensureContrast(textColor, barBgColor)
             }
         }
 

@@ -47,7 +47,13 @@ enum class WhisperModel(
     val badgeLabel: String
         get() = "$displayName Q5"
 
+    /** Direct Hugging Face download URL for this quantized GGML model. */
+    val downloadUrl: String
+        get() = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$fileName"
+
     companion object {
+        const val BROWSE_MODELS_URL = "https://huggingface.co/ggerganov/whisper.cpp/tree/main"
+
         fun fromId(id: String?): WhisperModel? =
             entries.firstOrNull { it.id.equals(id?.trim(), ignoreCase = true) }
 
@@ -65,12 +71,14 @@ enum class WhisperLanguage(
 ) {
     BN(code = "bn", displayLabel = "বাংলা (bn)"),
     EN(code = "en", displayLabel = "English (en)"),
+    AR(code = "ar", displayLabel = "العربية (ar)"),
     AUTO(code = "auto", displayLabel = "Auto");
 
-    /** Cycles through Bangla -> English -> Auto. */
+    /** Cycles through Bangla -> English -> Arabic -> Auto. */
     fun next(): WhisperLanguage = when (this) {
         BN -> EN
-        EN -> AUTO
+        EN -> AR
+        AR -> AUTO
         AUTO -> BN
     }
 

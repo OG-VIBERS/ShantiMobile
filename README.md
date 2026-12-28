@@ -10,6 +10,7 @@ Phonetic, Khipro, and other popular Bangla layouts right from your phone's keybo
   sound like the Bangla character you want
 - Type Bangla using fixed layouts (Avro Easy, Borno, Munir Optima, National/Jatiya,
   Probhat, UniBijoy)
+- Type Arabic using Arabic Phonetic (Kyo, by Abdullah Al Mahmud) or Arabic Standard (101)
 - Get word suggestions in the candidate bar above the keyboard
 - Switch between layouts with the globe key or IME picker
 - Customize theme, key height, candidate orientation, and more in Settings
@@ -72,6 +73,7 @@ docs/                       # Documentation (user + developer)
 - riti: https://github.com/OpenBangla/riti
 - okkhor: https://github.com/OpenBangla/okkhor
 - Avro Keyboard: https://www.omicronlab.com/avro-keyboard.html
+- Kyo Arabic Phonetic layout: Abdullah Al Mahmud (https://www.facebook.com/almahmud1234)
 - whisper.cpp: https://github.com/ggml-org/whisper.cpp
 
 ## License

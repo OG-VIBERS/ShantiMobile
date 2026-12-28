@@ -64,10 +64,15 @@ class LayoutCreditsTest {
         assertTrue(LayoutCredits.PRIVACY_POLICY.contains("zero storage permissions"))
         assertTrue(LayoutCredits.PRIVACY_POLICY.contains("OpenDocument"))
 
+        val kyoCredit = LayoutCredits.forLayout("kyo")
+        assertNotNull(kyoCredit)
+        assertTrue(kyoCredit!!.source.contains("Abdullah Al Mahmud"))
+        assertEquals("https://www.facebook.com/almahmud1234", kyoCredit.url)
+
         val footer = LayoutCredits.formatPreviewFooter("kyo", "Kyo (Arabic)")
-        assertTrue(footer.contains("ShantiMobile"))
+        assertTrue(footer.contains("Abdullah Al Mahmud"))
         assertTrue(footer.contains("GPL-3.0-or-later"))
-        assertTrue(footer.contains(LayoutCredits.SHANTIMOBILE_REPO))
+        assertTrue(footer.contains("https://www.facebook.com/almahmud1234"))
 
         val qwertyFooter = LayoutCredits.formatPreviewFooter("en_qwerty", "English (QWERTY)")
         assertTrue(qwertyFooter.contains("GPL-3.0-or-later"))

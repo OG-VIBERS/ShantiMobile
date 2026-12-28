@@ -26,4 +26,5 @@
     <color name="m3_refInverseSurface">#323136</color>
     <color name="m3_refInverseOnSurface">#F4EFF4</color>
     <color name="m3_refInversePrimary">#D0BCFF</color>
+    <color name="ic_launcher_background">#0A84FF</color>
 </resources>

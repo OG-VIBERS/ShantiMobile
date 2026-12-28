@@ -89,7 +89,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 
 ### 2.2 Arabic Language Support (Arabic Phonetic (Kyo), Arabic Standard & Dictionary)
 
-- **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (**Arabic Phonetic (Kyo)**) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
+- **Bundled layouts (shipped by default, disabled by default):** Ship `assets/layouts/kyo.json` (**Arabic Phonetic (Kyo)**, credited to **Abdullah Al Mahmud**, https://www.facebook.com/almahmud1234) and `assets/layouts/Arabic_Standard.json` (PC Arabic 101 fixed layout) inside the APK, disabled by default until explicitly enabled in **Settings -> Arabic**.
 - **IME subtypes & Spacebar swipe cycling:** Register IME subtypes `ar_kyo` and `ar_standard`. Spacebar swipe layout cycling (`M10`) and hardware `Ctrl+Space` layout switching include `ar_kyo` and/or `ar_standard` only when their respective Settings toggles are enabled.
 - **Arabic dictionary & RTL suggestions:** Bundle `assets/arabic_dictionary.json` to power right-to-left (RTL) suggestions in the suggestion bar for both `ar_kyo` and `ar_standard` (controlled by the **Arabic dictionary suggestions** toggle).
 - **Keycap & sub-legend rules:** **Arabic Phonetic (Kyo)** renders QWERTY keys with Arabic phonetic sub-legends (`Normal` and `Shift` layers); Arabic Standard renders authentic Arabic 101 keycaps (`ض`–`ظ`, Arabic-Indic digits `١`–`٠`, and `Shift` diacritics/hamzas) with **no English sub-labels**.
@@ -254,6 +254,8 @@ ShantiMobile bundles layout/dictionary data derived from OpenBangla Keyboard and
 | `avrophonetic.json` | OmicronLab Avro Phonetic (~1700+ pattern mappings) | OmicronLab (see `data/Readme.txt`) |
 | `khipro.json` | OpenBangla Khipro | OpenBangla / GPL-compatible |
 | `Avro_Easy.json`, `Borno.json`, `Munir_Optima.json`, `National_Jatiya.json`, `Probhat.json`, `UniBijoy.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
+| `kyo.json` | Abdullah Al Mahmud (https://www.facebook.com/almahmud1234) | GPL-3.0-or-later |
+| `Arabic_Standard.json`, `arabic_dictionary.json` | PC Arabic 101 Standard / ShantiMobile | GPL-3.0-or-later |
 | `dictionary.json`, `regex.json`, `suffix.json` | OpenBangla / riti | OpenBangla / riti contributors |
 | `kalpurush.ttf` | Kalpurush Bengali font | SIL OFL / font license (verify) |
 | `whisper.cpp` (on-device STT) | Georgi Gerganov and whisper.cpp contributors | MIT (GPL-3.0-or-later compatible) |

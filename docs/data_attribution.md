@@ -17,7 +17,7 @@ contributors.
 | `assets/layouts/National_Jatiya.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
 | `assets/layouts/Probhat.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
 | `assets/layouts/UniBijoy.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
-| `assets/layouts/kyo.json` | ShantiMobile Arabic Phonetic (Kyo) (shipped by default, disabled by default) | GPL-3.0-or-later |
+| `assets/layouts/kyo.json` | Abdullah Al Mahmud — Arabic Phonetic (Kyo) (https://www.facebook.com/almahmud1234, shipped by default, disabled by default) | GPL-3.0-or-later |
 | `assets/layouts/Arabic_Standard.json` | PC Arabic 101 standard layout (shipped by default, disabled by default) | GPL-3.0-or-later |
 | `assets/dictionary.json` | OpenBangla / riti | OpenBangla / riti contributors |
 | `assets/regex.json` | OpenBangla / riti phonetic patterns | OpenBangla / riti contributors |

@@ -92,9 +92,9 @@ object LayoutCredits {
         CreditEntry(
             id = "kyo",
             name = "Arabic Phonetic (Kyo)",
-            source = "ShantiMobile Contributors (kyo.json)",
+            source = "Abdullah Al Mahmud (Arabic Phonetic / Kyo)",
             license = "GPL-3.0-or-later",
-            url = SHANTIMOBILE_REPO,
+            url = "https://www.facebook.com/almahmud1234",
         ),
         CreditEntry(
             id = "Arabic_Standard",

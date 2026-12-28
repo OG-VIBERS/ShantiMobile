@@ -316,6 +316,11 @@ class KeyboardView @JvmOverloads constructor(
 
     private fun secondaryLegend(key: Key): Pair<String, Boolean>? {
         if (layout.fixedLayout) return null
+        if (altGr) {
+            val altShift = key.outputShiftAltGr ?: return null
+            val altNormal = key.outputAltGr ?: return null
+            return (if (shifted) altNormal else altShift) to false
+        }
         val alphaUpper = shifted != capsLock
         val phonetic = if (alphaUpper) key.shiftSubLabel else key.subLabel
         if (!phonetic.isNullOrEmpty()) return phonetic to true

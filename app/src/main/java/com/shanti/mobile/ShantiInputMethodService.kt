@@ -52,6 +52,7 @@ class ShantiInputMethodService : InputMethodService() {
     private var inputContainer: LinearLayout? = null
     private val clipboardHistory = ClipboardHistory()
     private val hardwareKeyboardController = HardwareKeyboardController()
+    private val deadKeyComposer = DeadKeyComposer()
     private val whisperExecutor = Executors.newSingleThreadExecutor()
     private var shantiWhisper: ShantiWhisper? = null
     private var activePanel = ImePanel.KEYBOARD
@@ -339,6 +340,7 @@ class ShantiInputMethodService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         currentEditorInfo = attribute
         hardwareKeyboardController.reset()
+        cancelDeadKey(clearComposing = false)
         jniBridge.setInputConnection(currentInputConnection)
         applyPreferences()
         applySubtypeOrSavedLayout()
@@ -370,6 +372,7 @@ class ShantiInputMethodService : InputMethodService() {
         jniBridge.setInputConnection(currentInputConnection)
         applyPreferences()
         showPanel(ImePanel.KEYBOARD)
+        cancelDeadKey(clearComposing = false)
         resetModifiers()
         applySubtypeOrSavedLayout()
         updateCandidates()
@@ -383,6 +386,7 @@ class ShantiInputMethodService : InputMethodService() {
         super.onCurrentInputMethodSubtypeChanged(newSubtype)
         cachedSubtypeExtra = newSubtype.extraValue
         if (!::keyboardView.isInitialized) return
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -407,16 +411,22 @@ class ShantiInputMethodService : InputMethodService() {
         // The editor dropped our composing region (hardware delete, select-all,
         // cursor move, field clear). Drop the engine word too, otherwise the
         // next keystroke appends to stale input.
-        if (candidatesStart < 0 && candidatesEnd < 0 && jniBridge.getComposing().isNotEmpty()) {
-            jniBridge.clearComposing()
-            if (::candidatesView.isInitialized) candidatesView.clear()
-            updateCandidates()
+        if (candidatesStart < 0 && candidatesEnd < 0) {
+            if (deadKeyComposer.isArmed()) {
+                deadKeyComposer.cancel()
+            }
+            if (jniBridge.getComposing().isNotEmpty()) {
+                jniBridge.clearComposing()
+                if (::candidatesView.isInitialized) candidatesView.clear()
+                updateCandidates()
+            }
         }
     }
 
     override fun onFinishInput() {
         super.onFinishInput()
         hardwareKeyboardController.reset()
+        cancelDeadKey()
         if (::whisperAudioRecorder.isInitialized && whisperAudioRecorder.isRecording()) {
             whisperAudioRecorder.stop()
         }
@@ -601,6 +611,7 @@ class ShantiInputMethodService : InputMethodService() {
             KeyEvent.KEYCODE_Z -> android.R.id.undo
             else -> return false
         }
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -612,6 +623,9 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun sendTabKey() {
+        if (deadKeyComposer.isArmed()) {
+            jniBridge.commitText(deadKeyComposer.resolve(" "))
+        }
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -829,6 +843,7 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun navigateCursor(direction: NavDirection) {
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -858,6 +873,7 @@ class ShantiInputMethodService : InputMethodService() {
      * layout cycling when only one subtype is enabled).
      */
     private fun cycleLayoutOnSwipe(delta: Int) {
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -941,6 +957,7 @@ class ShantiInputMethodService : InputMethodService() {
      * cycle this IME's enabled subtypes.
      */
     private fun switchSubtype() {
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -991,7 +1008,21 @@ class ShantiInputMethodService : InputMethodService() {
         }
     }
 
+    private fun cancelDeadKey(clearComposing: Boolean = true) {
+        if (!deadKeyComposer.isArmed()) return
+        deadKeyComposer.cancel()
+        if (clearComposing) {
+            jniBridge.setComposingText("")
+            jniBridge.finishComposing()
+        }
+    }
+
     private fun handleBackspace() {
+        if (deadKeyComposer.isArmed()) {
+            cancelDeadKey()
+            updateCandidates()
+            return
+        }
         if (jniBridge.getComposing().isNotEmpty()) {
             handleKeyResult(jniBridge.keyDown("backspace"))
         } else {
@@ -1015,6 +1046,12 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun handleSpace() {
+        if (isEnglishActive && deadKeyComposer.isArmed()) {
+            jniBridge.commitText(deadKeyComposer.resolve(" "))
+            clearOneShotShift()
+            updateCandidates()
+            return
+        }
         if (isShifted) {
             handleKeyResult(jniBridge.keyDown("return"))
             jniBridge.commitText("\n")
@@ -1028,6 +1065,9 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun handleEnter() {
+        if (deadKeyComposer.isArmed()) {
+            jniBridge.commitText(deadKeyComposer.resolve(" "))
+        }
         handleKeyResult(jniBridge.keyDown("return"))
 
         if (isShifted) {
@@ -1055,6 +1095,12 @@ class ShantiInputMethodService : InputMethodService() {
 
     /** Commit direct text (emoji, clipboard, voice, punctuation) bypassing fixed-layout transforms. */
     private fun commitDirectText(text: String) {
+        if (deadKeyComposer.isArmed()) {
+            jniBridge.commitText(deadKeyComposer.resolve(text))
+            clearOneShotShift()
+            updateCandidates()
+            return
+        }
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
@@ -1071,6 +1117,17 @@ class ShantiInputMethodService : InputMethodService() {
             layoutManager.currentLayout != "Arabic_Standard"
         ) {
             handleKeyResult(jniBridge.pushFixedText(text))
+            clearOneShotShift()
+            return
+        }
+        if (isEnglishActive && isAltGr && DeadKeyComposer.isDeadKey(text)) {
+            if (deadKeyComposer.isArmed()) {
+                jniBridge.commitText(deadKeyComposer.resolve(" "))
+            }
+            deadKeyComposer.arm(text)
+            jniBridge.setComposingText(text)
+            isAltGr = false
+            keyboardView.setAltGr(false)
             clearOneShotShift()
             return
         }
@@ -1116,6 +1173,7 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun switchHardwareLayout() {
+        cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()

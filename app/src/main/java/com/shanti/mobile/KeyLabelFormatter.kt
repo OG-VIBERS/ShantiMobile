@@ -17,6 +17,11 @@ object KeyLabelFormatter {
     private const val BANGLA_RA_PHALA = "\u09CD\u09B0"
     private const val BANGLA_RA_PHALA_DISPLAY = "\u25CC\u09CD\u09B0"
 
+    private const val COMBINING_HORN_DISPLAY = "\u25CC\u031B"
+    private const val COMBINING_BELOWDOT_DISPLAY = "\u25CC\u0323"
+    private const val COMBINING_STROKE_DISPLAY = "\u25CC\u0337"
+    private const val COMBINING_HOOK_DISPLAY = "\u25CC\u0309"
+
     fun displayLabel(raw: String): String = when (raw) {
         "\u200D" -> TOKEN_ZWJ
         "\u200C" -> TOKEN_ZWNJ
@@ -24,6 +29,10 @@ object KeyLabelFormatter {
         BANGLA_REPH -> BANGLA_REPH_DISPLAY
         BANGLA_JA_PHALA -> BANGLA_JA_PHALA_DISPLAY
         BANGLA_RA_PHALA -> BANGLA_RA_PHALA_DISPLAY
+        "\u031B" -> COMBINING_HORN_DISPLAY
+        "\u0323" -> COMBINING_BELOWDOT_DISPLAY
+        "\u0337" -> COMBINING_STROKE_DISPLAY
+        "\u0309" -> COMBINING_HOOK_DISPLAY
         else -> raw
     }
 

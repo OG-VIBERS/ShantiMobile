@@ -1,11 +1,14 @@
 package com.shanti.mobile
 
 import android.view.KeyEvent
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class KeyboardLayoutTest {
 
@@ -106,5 +109,137 @@ class KeyboardLayoutTest {
         assertEquals(KeyEvent.KEYCODE_GRAVE, latin.rows[1].first().primaryCode)
         assertEquals(0.58f, latin.rows[1].first().width, 0.001f)
         assertEquals(6.15f, latin.rows[4][2].width, 0.001f)
+    }
+
+    @Test
+    fun latinLayoutResolvesAltGrAndShiftAltGr() {
+        val latin = DefaultLayouts.QWERTY_LATIN
+        val allKeys = latin.rows.flatten().associateBy { it.primaryCode }
+
+        // Row 1: us(altgr-intl)
+        assertEquals("¹", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = false, altGr = true))
+        assertEquals("¡", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = true, altGr = true))
+        assertEquals("²", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_2), shifted = false, altGr = true))
+        assertEquals("˝", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_2), shifted = true, altGr = true))
+        assertEquals("€", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_5), shifted = false, altGr = true))
+        assertEquals("¸", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_5), shifted = true, altGr = true))
+        assertEquals("^", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_6), shifted = false, altGr = true))
+        assertEquals("¼", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_6), shifted = true, altGr = true))
+        assertEquals("\u031B", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = false, altGr = true))
+        assertEquals("◌̛", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = false, altGr = true)!!))
+        assertEquals("½", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = true, altGr = true))
+        assertEquals("¥", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = false, altGr = true))
+        assertEquals("\u0323", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = true, altGr = true))
+        assertEquals("◌̣", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = true, altGr = true)!!))
+        assertEquals("×", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = false, altGr = true))
+        assertEquals("÷", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = true, altGr = true))
+
+        // Row 2
+        assertEquals("`", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_GRAVE), shifted = false, altGr = true))
+        assertEquals("~", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_GRAVE), shifted = true, altGr = true))
+        assertEquals("ä", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = false, altGr = true))
+        assertEquals("Ä", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = true, altGr = true))
+        assertEquals("ë", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_R), shifted = false, altGr = true))
+        assertEquals("Ë", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_R), shifted = true, altGr = true))
+        assertEquals("“", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_LEFT_BRACKET), shifted = true, altGr = true))
+        assertEquals("”", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_RIGHT_BRACKET), shifted = true, altGr = true))
+        assertEquals("¬", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_BACKSLASH), shifted = false, altGr = true))
+        assertEquals("¦", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_BACKSLASH), shifted = true, altGr = true))
+
+        // Row 3
+        assertEquals("á", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_A), shifted = false, altGr = true))
+        assertEquals("Á", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_A), shifted = true, altGr = true))
+        assertEquals("f", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_F), shifted = false, altGr = true))
+        assertEquals("F", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_F), shifted = true, altGr = true))
+        assertEquals("ï", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_J), shifted = false, altGr = true))
+        assertEquals("Ï", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_J), shifted = true, altGr = true))
+        assertEquals("œ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_K), shifted = false, altGr = true))
+        assertEquals("Œ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_K), shifted = true, altGr = true))
+        assertEquals("´", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_APOSTROPHE), shifted = false, altGr = true))
+        assertEquals("¨", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_APOSTROPHE), shifted = true, altGr = true))
+
+        // Row 4
+        assertEquals("æ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Z), shifted = false, altGr = true))
+        assertEquals("Æ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Z), shifted = true, altGr = true))
+        assertEquals("·", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = false, altGr = true))
+        assertEquals("\u0337", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = true, altGr = true))
+        assertEquals("◌̷", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = true, altGr = true)!!))
+        assertEquals("˙", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_PERIOD), shifted = false, altGr = true))
+        assertEquals("ˇ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_PERIOD), shifted = true, altGr = true))
+        assertEquals("¿", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = false, altGr = true))
+        assertEquals("\u0309", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = true, altGr = true))
+        assertEquals("◌̉", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = true, altGr = true)!!))
+
+        assertNull(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = false, altGr = false))
+    }
+
+    @Test
+    fun phoneticKyoResolvesAltGrWhilePreservingNormalPhoneticRouting() {
+        val kyo = DefaultLayouts.phoneticKyo()
+        val allKeys = kyo.rows.flatten().associateBy { it.primaryCode }
+
+        // Normal and Shift remain null so KyoPhonetic handles them in the Rust engine.
+        val qKey = allKeys.getValue(KeyEvent.KEYCODE_Q)
+        assertNull(qKey.outputNormal)
+        assertNull(qKey.outputShift)
+        assertNull(KeyOutput.resolve(qKey, shifted = false, altGr = false))
+        assertNull(KeyOutput.resolve(qKey, shifted = true, altGr = false))
+        assertEquals(KeyAction.KEY, KeyDispatch.actionFor(qKey, kyo, hasOutput = false))
+
+        // AltGr and Shift+AltGr resolve directly to Arabic Extended / tashkeel / digits.
+        assertEquals("١", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = false, altGr = true))
+        assertEquals("٪", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = true, altGr = true))
+        assertEquals("≈", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = false, altGr = true))
+        assertEquals("≠", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = true, altGr = true))
+        assertEquals("ٰ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_GRAVE), shifted = false, altGr = true))
+        assertEquals("َ", KeyOutput.resolve(qKey, shifted = false, altGr = true))
+        assertEquals(KeyAction.TEXT, KeyDispatch.actionFor(qKey, kyo, hasOutput = true))
+        assertEquals("پ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_P), shifted = false, altGr = true))
+        assertEquals("آ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_A), shifted = false, altGr = true))
+        assertEquals("ء", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Z), shifted = false, altGr = true))
+        assertEquals("؟", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = false, altGr = true))
+    }
+
+    @Test
+    fun arabicStandardJsonHasWesternDigitsAndTashkeelAltGrEntries() {
+        val candidates = listOf(
+            File("src/main/assets/layouts/Arabic_Standard.json"),
+            File("app/src/main/assets/layouts/Arabic_Standard.json"),
+        )
+        val file = candidates.firstOrNull { it.exists() }
+        assertNotNull("Arabic_Standard.json asset should exist", file)
+
+        val root = JSONObject(file!!.readText())
+        val layout = root.getJSONObject("layout")
+
+        for (digit in 0..9) {
+            val value = layout.getString("Key_${digit}_AltGr")
+            assertTrue("Key_${digit}_AltGr should be non-empty", value.isNotEmpty())
+            assertEquals(digit.toString(), value)
+        }
+        assertEquals("–", layout.getString("Key_Minus_AltGr"))
+        assertEquals("≈", layout.getString("Key_Equals_AltGr"))
+        assertEquals("٪", layout.getString("Key_Exclaim_AltGr"))
+        assertEquals("≠", layout.getString("Key_Plus_AltGr"))
+
+        val tashkeelKeys = listOf(
+            "Key_Grave_AltGr" to "ٰ",
+            "Key_q_AltGr" to "َ",
+            "Key_w_AltGr" to "ً",
+            "Key_e_AltGr" to "ُ",
+            "Key_r_AltGr" to "ٌ",
+            "Key_t_AltGr" to "ِ",
+            "Key_y_AltGr" to "ٍ",
+            "Key_u_AltGr" to "ّ",
+            "Key_i_AltGr" to "ْ",
+            "Key_o_AltGr" to "ـ",
+        )
+        for ((keyName, expected) in tashkeelKeys) {
+            val actual = layout.getString(keyName)
+            assertTrue("$keyName should be non-empty", actual.isNotEmpty())
+            assertEquals(expected, actual)
+        }
+        assertEquals("آ", layout.getString("Key_a_AltGr"))
+        assertEquals("؟", layout.getString("Key_Slash_AltGr"))
     }
 }

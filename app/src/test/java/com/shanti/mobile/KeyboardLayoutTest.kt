@@ -116,61 +116,56 @@ class KeyboardLayoutTest {
         val latin = DefaultLayouts.QWERTY_LATIN
         val allKeys = latin.rows.flatten().associateBy { it.primaryCode }
 
-        // Row 1: us(altgr-intl)
-        assertEquals("¹", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = false, altGr = true))
-        assertEquals("¡", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_1), shifted = true, altGr = true))
-        assertEquals("²", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_2), shifted = false, altGr = true))
-        assertEquals("˝", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_2), shifted = true, altGr = true))
+        // Exact XKB us(alt-intl) AltGr / Shift+AltGr mappings
         assertEquals("€", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_5), shifted = false, altGr = true))
-        assertEquals("¸", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_5), shifted = true, altGr = true))
+        assertEquals("€", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_5), shifted = true, altGr = true))
         assertEquals("^", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_6), shifted = false, altGr = true))
-        assertEquals("¼", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_6), shifted = true, altGr = true))
-        assertEquals("\u031B", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = false, altGr = true))
-        assertEquals("◌̛", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = false, altGr = true)!!))
-        assertEquals("½", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_7), shifted = true, altGr = true))
-        assertEquals("¥", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = false, altGr = true))
+        assertEquals("^", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_6), shifted = true, altGr = true))
+        assertEquals("‘", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_9), shifted = false, altGr = true))
+        assertEquals("˘", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_9), shifted = true, altGr = true))
+        assertEquals("’", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_0), shifted = false, altGr = true))
+        assertEquals("°", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_0), shifted = true, altGr = true))
+        assertEquals("¯", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = false, altGr = true))
         assertEquals("\u0323", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = true, altGr = true))
         assertEquals("◌̣", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_MINUS), shifted = true, altGr = true)!!))
-        assertEquals("×", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = false, altGr = true))
-        assertEquals("÷", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = true, altGr = true))
+        assertEquals("˝", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = false, altGr = true))
+        assertEquals("\u031B", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = true, altGr = true))
+        assertEquals("◌̛", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_EQUALS), shifted = true, altGr = true)!!))
 
-        // Row 2
         assertEquals("`", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_GRAVE), shifted = false, altGr = true))
         assertEquals("~", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_GRAVE), shifted = true, altGr = true))
-        assertEquals("ä", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = false, altGr = true))
-        assertEquals("Ä", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = true, altGr = true))
-        assertEquals("ë", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_R), shifted = false, altGr = true))
-        assertEquals("Ë", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_R), shifted = true, altGr = true))
-        assertEquals("“", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_LEFT_BRACKET), shifted = true, altGr = true))
-        assertEquals("”", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_RIGHT_BRACKET), shifted = true, altGr = true))
-        assertEquals("¬", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_BACKSLASH), shifted = false, altGr = true))
-        assertEquals("¦", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_BACKSLASH), shifted = true, altGr = true))
-
-        // Row 3
-        assertEquals("á", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_A), shifted = false, altGr = true))
-        assertEquals("Á", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_A), shifted = true, altGr = true))
-        assertEquals("f", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_F), shifted = false, altGr = true))
-        assertEquals("F", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_F), shifted = true, altGr = true))
-        assertEquals("ï", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_J), shifted = false, altGr = true))
-        assertEquals("Ï", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_J), shifted = true, altGr = true))
-        assertEquals("œ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_K), shifted = false, altGr = true))
-        assertEquals("Œ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_K), shifted = true, altGr = true))
+        assertEquals("€", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_E), shifted = false, altGr = true))
+        assertEquals("¢", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_E), shifted = true, altGr = true))
+        assertEquals("˛", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SEMICOLON), shifted = false, altGr = true))
+        assertEquals("¨", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SEMICOLON), shifted = true, altGr = true))
         assertEquals("´", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_APOSTROPHE), shifted = false, altGr = true))
         assertEquals("¨", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_APOSTROPHE), shifted = true, altGr = true))
-
-        // Row 4
-        assertEquals("æ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Z), shifted = false, altGr = true))
-        assertEquals("Æ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Z), shifted = true, altGr = true))
-        assertEquals("·", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = false, altGr = true))
-        assertEquals("\u0337", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = true, altGr = true))
-        assertEquals("◌̷", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_B), shifted = true, altGr = true)!!))
+        assertEquals("·", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_X), shifted = false, altGr = true))
+        assertEquals("\u0337", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_X), shifted = true, altGr = true))
+        assertEquals("◌̷", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_X), shifted = true, altGr = true)!!))
+        assertEquals("¸", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_COMMA), shifted = false, altGr = true))
+        assertEquals("ˇ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_COMMA), shifted = true, altGr = true))
         assertEquals("˙", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_PERIOD), shifted = false, altGr = true))
-        assertEquals("ˇ", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_PERIOD), shifted = true, altGr = true))
-        assertEquals("¿", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = false, altGr = true))
+        assertEquals("^", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_PERIOD), shifted = true, altGr = true))
+        assertEquals("\u0309", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = false, altGr = true))
         assertEquals("\u0309", KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = true, altGr = true))
-        assertEquals("◌̉", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = true, altGr = true)!!))
+        assertEquals("◌̉", KeyLabelFormatter.displayLabel(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_SLASH), shifted = false, altGr = true)!!))
 
-        assertNull(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_Q), shifted = false, altGr = false))
+        // Unmapped keys have null AltGr/Shift+AltGr overrides.
+        val unmappedCodes = listOf(
+            KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_3, KeyEvent.KEYCODE_4,
+            KeyEvent.KEYCODE_7, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_W,
+            KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_L,
+            KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_N,
+        )
+        for (code in unmappedCodes) {
+            val key = allKeys.getValue(code)
+            assertNull(key.outputAltGr)
+            assertNull(key.outputShiftAltGr)
+            assertNull(KeyOutput.resolve(key, shifted = false, altGr = true))
+            assertNull(KeyOutput.resolve(key, shifted = true, altGr = true))
+        }
+        assertNull(KeyOutput.resolve(allKeys.getValue(KeyEvent.KEYCODE_E), shifted = false, altGr = false))
     }
 
     @Test

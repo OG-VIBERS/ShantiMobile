@@ -258,7 +258,16 @@ ShantiMobile bundles layout/dictionary data derived from OpenBangla Keyboard and
 | `kalpurush.ttf` | Kalpurush Bengali font | SIL OFL / font license (verify) |
 | `whisper.cpp` (on-device STT) | Georgi Gerganov and whisper.cpp contributors | MIT (GPL-3.0-or-later compatible) |
 
-All retained engine/data attribution goes to OpenBangla Keyboard and `riti` contributors. ShantiMobile itself is licensed under **GPL-3.0-or-later** (matching OpenBangla-Keyboard-Shanti / `riti` / `okkhor`).
+All retained engine/data attribution goes to OpenBangla Keyboard and `riti` contributors. ShantiMobile itself is licensed under **GPL-3.0-or-later** (matching ShantiKeyboard / OpenBangla-Keyboard-Shanti / `riti` / `okkhor`).
+
+Upstream repositories:
+- ShantiMobile: https://github.com/OG-VIBERS/ShantiMobile
+- ShantiKeyboard (Linux): https://github.com/OG-VIBERS/ShantiKeyboard
+- OpenBangla Keyboard: https://github.com/OpenBangla/OpenBangla-Keyboard
+- riti: https://github.com/OpenBangla/riti
+- okkhor: https://github.com/OpenBangla/okkhor
+- Avro Keyboard: https://www.omicronlab.com/avro-keyboard.html
+- whisper.cpp: https://github.com/ggml-org/whisper.cpp
 
 ---
 

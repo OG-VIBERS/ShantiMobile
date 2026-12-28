@@ -45,6 +45,7 @@ class LayoutCreditsTest {
 
         val repoUrls = LayoutCredits.UPSTREAM_REPOS.map { it.url }
         assertTrue(LayoutCredits.SHANTIMOBILE_REPO in repoUrls)
+        assertTrue("https://github.com/OG-VIBERS/ShantiKeyboard" in repoUrls)
         assertTrue(repoUrls.any { "OpenBangla-Keyboard" in it })
         assertTrue(repoUrls.any { it.endsWith("/riti") })
         assertTrue(repoUrls.any { it.endsWith("/okkhor") })
@@ -54,6 +55,7 @@ class LayoutCreditsTest {
     @Test
     fun licenseSummaryAndPrivacyPolicyCoverKeyTerms() {
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("GPL-3.0-or-later"))
+        assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("ShantiKeyboard"))
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("MPL-2.0"))
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("SIL OFL"))
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("whisper.cpp"))

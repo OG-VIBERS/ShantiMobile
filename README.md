@@ -64,10 +64,20 @@ app/src/main/assets/        # Layout JSONs, dictionary, font
 docs/                       # Documentation (user + developer)
 ```
 
+## Upstream repositories
+
+- ShantiMobile: https://github.com/OG-VIBERS/ShantiMobile
+- ShantiKeyboard (Linux): https://github.com/OG-VIBERS/ShantiKeyboard
+- OpenBangla Keyboard: https://github.com/OpenBangla/OpenBangla-Keyboard
+- riti: https://github.com/OpenBangla/riti
+- okkhor: https://github.com/OpenBangla/okkhor
+- Avro Keyboard: https://www.omicronlab.com/avro-keyboard.html
+- whisper.cpp: https://github.com/ggml-org/whisper.cpp
+
 ## License
 
 ShantiMobile is released under **GPL-3.0-or-later** (matching upstream
-OpenBangla-Keyboard-Shanti). Bundled layout, dictionary, font, and speech-recognition
+ShantiKeyboard / OpenBangla-Keyboard-Shanti). Bundled layout, dictionary, font, and speech-recognition
 components remain under their original licenses (including `whisper.cpp` under MIT,
 GPL-3.0-or-later compatible) — see `docs/data_attribution.md` and `SPEC.md` section 5
 for details.

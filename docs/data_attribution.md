@@ -33,6 +33,7 @@ The Rust engine is a port of the ShantiKeyboard engine, which builds on the
 Keyboard.
 
 - ShantiMobile: https://github.com/OG-VIBERS/ShantiMobile
+- ShantiKeyboard (Linux): https://github.com/OG-VIBERS/ShantiKeyboard
 - OpenBangla Keyboard: https://github.com/OpenBangla/OpenBangla-Keyboard
 - riti: https://github.com/OpenBangla/riti
 - okkhor: https://github.com/OpenBangla/okkhor
@@ -42,7 +43,7 @@ Keyboard.
 ## License
 
 ShantiMobile is licensed under **GPL-3.0-or-later** (see `LICENSE`), matching
-upstream OpenBangla Keyboard, `riti`, and `okkhor`. Bundled data files, fonts,
+upstream ShantiKeyboard, OpenBangla Keyboard, `riti`, and `okkhor`. Bundled data files, fonts,
 and third-party components remain subject to their respective upstream licenses:
 OmicronLab / MPL-2.0 (Avro Keyboard), SIL OFL (`kalpurush.ttf`), and MIT
 (`whisper.cpp`, GPL-3.0-or-later compatible).

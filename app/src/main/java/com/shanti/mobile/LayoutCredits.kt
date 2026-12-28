@@ -25,6 +25,7 @@ object LayoutCredits {
 
     val UPSTREAM_REPOS: List<RepoLink> = listOf(
         RepoLink("ShantiMobile", SHANTIMOBILE_REPO),
+        RepoLink("ShantiKeyboard (Linux)", "https://github.com/OG-VIBERS/ShantiKeyboard"),
         RepoLink("OpenBangla-Keyboard", "https://github.com/OpenBangla/OpenBangla-Keyboard"),
         RepoLink("riti", "https://github.com/OpenBangla/riti"),
         RepoLink("okkhor", "https://github.com/OpenBangla/okkhor"),
@@ -151,7 +152,7 @@ object LayoutCredits {
 
     const val LICENSE_SUMMARY: String =
         "ShantiMobile is licensed under GPL-3.0-or-later (matching upstream " +
-            "OpenBangla-Keyboard / riti / okkhor). Upstream and bundled assets remain " +
+            "ShantiKeyboard / OpenBangla-Keyboard / riti / okkhor). Upstream and bundled assets remain " +
             "subject to their respective licenses: MPL-2.0 / OmicronLab terms (Avro Keyboard), " +
             "SIL OFL (kalpurush.ttf), and MIT (whisper.cpp, GPL-3.0-or-later compatible)."
 

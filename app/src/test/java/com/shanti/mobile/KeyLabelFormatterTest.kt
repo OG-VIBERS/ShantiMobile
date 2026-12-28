@@ -20,11 +20,15 @@ class KeyLabelFormatterTest {
 
     @Test
     fun formatsBanglaRephAndPhalaWithDottedCircle() {
-        assertEquals("\u09B0\u09CD\u25CC", KeyLabelFormatter.displayLabel("\u09B0\u09CD"))
+        assertTrue(KeyLabelFormatter.isBanglaReph("\u09B0\u09CD"))
+        assertTrue(KeyLabelFormatter.isBanglaReph("র্"))
+        assertFalse(KeyLabelFormatter.isBanglaReph("র"))
+
+        assertEquals("\u09B0\u09CD", KeyLabelFormatter.displayLabel("\u09B0\u09CD"))
         assertEquals("\u25CC\u09CD\u09AF", KeyLabelFormatter.displayLabel("\u09CD\u09AF"))
         assertEquals("\u25CC\u09CD\u09B0", KeyLabelFormatter.displayLabel("\u09CD\u09B0"))
 
-        assertFalse(KeyLabelFormatter.isSpecialToken("\u09B0\u09CD\u25CC"))
+        assertFalse(KeyLabelFormatter.isSpecialToken("\u09B0\u09CD"))
         assertFalse(KeyLabelFormatter.isSpecialToken("\u25CC\u09CD\u09AF"))
         assertFalse(KeyLabelFormatter.isSpecialToken("\u25CC\u09CD\u09B0"))
     }

@@ -11,7 +11,6 @@ object KeyLabelFormatter {
     private const val TOKEN_NBSP = "NBSP"
 
     private const val BANGLA_REPH = "\u09B0\u09CD"
-    private const val BANGLA_REPH_DISPLAY = "\u09B0\u09CD\u25CC"
     private const val BANGLA_JA_PHALA = "\u09CD\u09AF"
     private const val BANGLA_JA_PHALA_DISPLAY = "\u25CC\u09CD\u09AF"
     private const val BANGLA_RA_PHALA = "\u09CD\u09B0"
@@ -26,7 +25,6 @@ object KeyLabelFormatter {
         "\u200D" -> TOKEN_ZWJ
         "\u200C" -> TOKEN_ZWNJ
         "\u00A0" -> TOKEN_NBSP
-        BANGLA_REPH -> BANGLA_REPH_DISPLAY
         BANGLA_JA_PHALA -> BANGLA_JA_PHALA_DISPLAY
         BANGLA_RA_PHALA -> BANGLA_RA_PHALA_DISPLAY
         "\u031B" -> COMBINING_HORN_DISPLAY
@@ -35,6 +33,8 @@ object KeyLabelFormatter {
         "\u0309" -> COMBINING_HOOK_DISPLAY
         else -> raw
     }
+
+    fun isBanglaReph(raw: String): Boolean = raw == BANGLA_REPH
 
     fun isSpecialToken(label: String): Boolean =
         label == TOKEN_ZWJ || label == TOKEN_ZWNJ || label == TOKEN_NBSP

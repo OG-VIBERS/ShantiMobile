@@ -2,6 +2,7 @@ package com.shanti.mobile
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -40,6 +41,7 @@ class KeyboardView @JvmOverloads constructor(
     private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hudStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val enterStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rephStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var surfaceColor = 0
     private var containerColor = 0
@@ -151,6 +153,9 @@ class KeyboardView @JvmOverloads constructor(
     private val textBounds = Rect()
     private val keyRect = RectF()
     private val arrowPath = Path()
+    private val rephPath = Path()
+    private var rephDashScale = -1f
+    private var rephDashEffect: DashPathEffect? = null
 
     init {
         keyPaint.style = Paint.Style.FILL
@@ -168,6 +173,7 @@ class KeyboardView @JvmOverloads constructor(
         enterStrokePaint.strokeWidth = 1.85f * density
         enterStrokePaint.strokeCap = Paint.Cap.ROUND
         enterStrokePaint.strokeJoin = Paint.Join.ROUND
+        rephStrokePaint.style = Paint.Style.STROKE
 
         loadThemeColors()
         setBackgroundColor(containerColor)
@@ -468,6 +474,10 @@ class KeyboardView @JvmOverloads constructor(
         }
 
         val rawLabel = activeText(key)
+        if (KeyLabelFormatter.isBanglaReph(rawLabel)) {
+            drawRephIcon(canvas, x, keyY, width, height, textColor)
+            return
+        }
         val formattedLabel = KeyLabelFormatter.displayLabel(rawLabel)
         val isToken = KeyLabelFormatter.isSpecialToken(formattedLabel)
         val displayLabel = if (key.role == KeyRole.SPACE) "‹  $formattedLabel  ›" else formattedLabel
@@ -508,6 +518,53 @@ class KeyboardView @JvmOverloads constructor(
         arrowPath.lineTo(cx - hw, barY)
         arrowPath.lineTo(cx - hw + head, barY + head)
         canvas.drawPath(arrowPath, enterStrokePaint)
+    }
+
+    private fun drawRephIcon(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        color: Int,
+    ) {
+        val size = minOf(width, height) * 0.68f
+        val scale = size / 24f
+        val cx = x + width / 2f
+        val cy = y + height / 2f
+        val left = cx - size / 2f
+        val top = cy - size / 2f
+
+        if (scale != rephDashScale || rephDashEffect == null) {
+            rephDashScale = scale
+            rephDashEffect = DashPathEffect(floatArrayOf(scale * 1.4f, scale * 1.6f), 0f)
+        }
+
+        rephStrokePaint.color = color
+        rephStrokePaint.strokeCap = Paint.Cap.BUTT
+        rephStrokePaint.strokeWidth = scale * 1.45f
+        rephStrokePaint.pathEffect = rephDashEffect
+        canvas.drawCircle(
+            left + 11.5f * scale,
+            top + 14.5f * scale,
+            4.8f * scale,
+            rephStrokePaint,
+        )
+
+        rephStrokePaint.pathEffect = null
+        rephStrokePaint.strokeCap = Paint.Cap.ROUND
+        rephStrokePaint.strokeWidth = scale * 1.9f
+        rephPath.reset()
+        rephPath.moveTo(left + 13.5f * scale, top + 9.2f * scale)
+        rephPath.cubicTo(
+            left + 13.8f * scale,
+            top + 6.4f * scale,
+            left + 15.8f * scale,
+            top + 4.4f * scale,
+            left + 18.4f * scale,
+            top + 3.6f * scale,
+        )
+        canvas.drawPath(rephPath, rephStrokePaint)
     }
 
     private fun drawInvertedTCluster(

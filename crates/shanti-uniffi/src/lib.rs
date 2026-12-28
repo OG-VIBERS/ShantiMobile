@@ -427,6 +427,14 @@ impl ShantiWhisper {
         })
     }
 
+    pub fn preload(&self, model_path: String) -> Result<(), ShantiError> {
+        self.inner
+            .preload(Path::new(&model_path))
+            .map_err(|e| ShantiError::Engine {
+                reason: e.to_string(),
+            })
+    }
+
     pub fn transcribe(
         &self,
         model_path: String,

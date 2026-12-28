@@ -250,6 +250,40 @@ impl Drop for WhisperContextPtr {
     }
 }
 
+const SILENCE_THRESHOLD: f32 = 0.008;
+const SILENCE_PAD_SAMPLES: usize = 3200;
+
+/// Strip leading and trailing silence (`|sample| < 0.008`), keeping up to
+/// 3200 samples (0.2 s at 16 kHz) of padding on each side. Returns `pcm`
+/// unchanged if all samples are silent.
+fn trim_silence(pcm: &[f32]) -> &[f32] {
+    let first = pcm.iter().position(|&s| s.abs() >= SILENCE_THRESHOLD);
+    let last = pcm.iter().rposition(|&s| s.abs() >= SILENCE_THRESHOLD);
+    match (first, last) {
+        (Some(start), Some(end)) => {
+            let padded_start = start.saturating_sub(SILENCE_PAD_SAMPLES);
+            let padded_end = end
+                .saturating_add(1)
+                .saturating_add(SILENCE_PAD_SAMPLES)
+                .min(pcm.len());
+            &pcm[padded_start..padded_end]
+        }
+        _ => pcm,
+    }
+}
+
+/// Compute a reduced Whisper encoder audio context (`audio_ctx`) sized to the
+/// utterance duration, rounded up to a multiple of 64, or `0` for full 30 s
+/// context when `secs >= 24.0`.
+fn compute_audio_ctx(n_samples: usize) -> c_int {
+    let secs = n_samples as f32 / 16000.0;
+    if secs >= 24.0 {
+        return 0;
+    }
+    let raw = ((secs * 50.0).ceil() as c_int + 128).clamp(384, 1500);
+    (((raw + 63) / 64) * 64).min(1500)
+}
+
 /// Thread-safe Whisper speech-to-text transcriber that caches the loaded model.
 pub struct WhisperTranscriber {
     cached: Mutex<Option<(WhisperContextPtr, PathBuf)>>,
@@ -263,6 +297,47 @@ impl WhisperTranscriber {
         }
     }
 
+    fn ensure_loaded(
+        &self,
+        guard: &mut Option<(WhisperContextPtr, PathBuf)>,
+        model_path: &Path,
+    ) -> Result<(), WhisperError> {
+        if !model_path.is_file() {
+            return Err(WhisperError::ModelNotFound(model_path.to_path_buf()));
+        }
+
+        let needs_reload = match guard.as_ref() {
+            Some((_, cached_path)) => cached_path != model_path,
+            None => true,
+        };
+
+        if needs_reload {
+            let path_str = model_path
+                .to_str()
+                .ok_or_else(|| WhisperError::InvalidArgument("non-UTF-8 model path".to_owned()))?;
+            let path_cstr = CString::new(path_str)
+                .map_err(|_| WhisperError::InvalidArgument("model path contains NUL".to_owned()))?;
+
+            // Drop any previously loaded model first to reduce peak memory usage.
+            *guard = None;
+            let mut cparams = unsafe { ffi::whisper_context_default_params() };
+            cparams.use_gpu = false;
+            let raw_ctx =
+                unsafe { ffi::whisper_init_from_file_with_params(path_cstr.as_ptr(), cparams) };
+            let ptr = NonNull::new(raw_ctx)
+                .ok_or_else(|| WhisperError::ModelLoadFailed(model_path.to_path_buf()))?;
+            *guard = Some((WhisperContextPtr { ptr }, model_path.to_path_buf()));
+        }
+
+        Ok(())
+    }
+
+    /// Preload the Whisper model at `model_path` into the cache.
+    pub fn preload(&self, model_path: &Path) -> Result<(), WhisperError> {
+        let mut guard = self.cached.lock().map_err(|_| WhisperError::LockPoisoned)?;
+        self.ensure_loaded(&mut guard, model_path)
+    }
+
     /// Transcribe 16 kHz mono float32 PCM samples using the model at `model_path`.
     pub fn transcribe(
         &self,
@@ -273,18 +348,8 @@ impl WhisperTranscriber {
         if pcm_samples.is_empty() {
             return Err(WhisperError::EmptyAudio);
         }
-        let n_samples =
-            c_int::try_from(pcm_samples.len()).map_err(|_| WhisperError::AudioTooLong)?;
-
-        if !model_path.is_file() {
-            return Err(WhisperError::ModelNotFound(model_path.to_path_buf()));
-        }
-
-        let path_str = model_path
-            .to_str()
-            .ok_or_else(|| WhisperError::InvalidArgument("non-UTF-8 model path".to_owned()))?;
-        let path_cstr = CString::new(path_str)
-            .map_err(|_| WhisperError::InvalidArgument("model path contains NUL".to_owned()))?;
+        let trimmed = trim_silence(pcm_samples);
+        let n_samples = c_int::try_from(trimmed.len()).map_err(|_| WhisperError::AudioTooLong)?;
 
         let lang_cstr =
             if language.is_empty() || language.eq_ignore_ascii_case("auto") {
@@ -296,23 +361,7 @@ impl WhisperTranscriber {
             };
 
         let mut guard = self.cached.lock().map_err(|_| WhisperError::LockPoisoned)?;
-
-        let needs_reload = match guard.as_ref() {
-            Some((_, cached_path)) => cached_path != model_path,
-            None => true,
-        };
-
-        if needs_reload {
-            // Drop any previously loaded model first to reduce peak memory usage.
-            *guard = None;
-            let mut cparams = unsafe { ffi::whisper_context_default_params() };
-            cparams.use_gpu = false;
-            let raw_ctx =
-                unsafe { ffi::whisper_init_from_file_with_params(path_cstr.as_ptr(), cparams) };
-            let ptr = NonNull::new(raw_ctx)
-                .ok_or_else(|| WhisperError::ModelLoadFailed(model_path.to_path_buf()))?;
-            *guard = Some((WhisperContextPtr { ptr }, model_path.to_path_buf()));
-        }
+        self.ensure_loaded(&mut guard, model_path)?;
 
         let ctx_ptr = guard
             .as_ref()
@@ -330,6 +379,16 @@ impl WhisperTranscriber {
             .map(|n| n.get())
             .unwrap_or(1);
         params.n_threads = available.clamp(1, 4) as c_int;
+        params.greedy.best_of = 1;
+        params.temperature = 0.0;
+        params.temperature_inc = 0.0;
+        params.no_context = true;
+        params.no_timestamps = true;
+        params.single_segment = trimmed.len() <= 28 * 16000;
+        params.max_tokens = 128;
+        params.suppress_blank = true;
+        params.suppress_non_speech_tokens = true;
+        params.audio_ctx = compute_audio_ctx(trimmed.len());
         params.language = lang_cstr.as_ref().map_or(std::ptr::null(), |s| s.as_ptr());
         params.detect_language = false;
         params.print_progress = false;
@@ -337,7 +396,7 @@ impl WhisperTranscriber {
         params.print_special = false;
         params.print_timestamps = false;
 
-        let rc = unsafe { ffi::whisper_full(ctx_ptr, params, pcm_samples.as_ptr(), n_samples) };
+        let rc = unsafe { ffi::whisper_full(ctx_ptr, params, trimmed.as_ptr(), n_samples) };
         if rc != 0 {
             return Err(WhisperError::TranscriptionFailed(rc));
         }
@@ -409,5 +468,41 @@ mod tests {
 
         transcriber.unload();
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn trim_silence_strips_leading_and_trailing_with_padding() {
+        let mut pcm = vec![0.002_f32; 20_000];
+        pcm[6000] = 0.25;
+        pcm[10_000] = -0.35;
+
+        let trimmed = trim_silence(&pcm);
+        assert_eq!(trimmed.len(), (10_000 + 3200 + 1) - (6000 - 3200));
+        assert_eq!(trimmed[3200], 0.25);
+        assert_eq!(trimmed[trimmed.len() - 1 - 3200], -0.35);
+    }
+
+    #[test]
+    fn trim_silence_preserves_all_silent_buffer() {
+        let pcm = vec![0.005_f32; 4000];
+        let trimmed = trim_silence(&pcm);
+        assert_eq!(trimmed.len(), pcm.len());
+        assert_eq!(trimmed, pcm.as_slice());
+    }
+
+    #[test]
+    fn compute_audio_ctx_scales_and_rounds_to_64() {
+        let short = compute_audio_ctx(2 * 16_000);
+        assert_eq!(short, 384);
+        assert_eq!(short % 64, 0);
+        assert!(short < 1500);
+
+        let mid = compute_audio_ctx(10 * 16_000);
+        assert_eq!(mid, 640);
+        assert_eq!(mid % 64, 0);
+        assert!(mid < 1500);
+
+        assert_eq!(compute_audio_ctx(24 * 16_000), 0);
+        assert_eq!(compute_audio_ctx(30 * 16_000), 0);
     }
 }

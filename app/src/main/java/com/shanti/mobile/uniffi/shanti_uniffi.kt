@@ -782,6 +782,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -848,6 +850,8 @@ fun uniffi_shanti_uniffi_checksum_method_shantiengine_set_setting(
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_state(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiengine_switch_layout(
+): Short
+fun uniffi_shanti_uniffi_checksum_method_shantiwhisper_preload(
 ): Short
 fun uniffi_shanti_uniffi_checksum_method_shantiwhisper_transcribe(
 ): Short
@@ -968,6 +972,8 @@ fun uniffi_shanti_uniffi_fn_free_shantiwhisper(`ptr`: Pointer,uniffi_out_err: Un
 ): Unit
 fun uniffi_shanti_uniffi_fn_constructor_shantiwhisper_new(uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
+fun uniffi_shanti_uniffi_fn_method_shantiwhisper_preload(`ptr`: Pointer,`modelPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_shanti_uniffi_fn_method_shantiwhisper_transcribe(`ptr`: Pointer,`modelPath`: RustBuffer.ByValue,`language`: RustBuffer.ByValue,`pcmSamples`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_shanti_uniffi_fn_method_shantiwhisper_unload(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1184,6 +1190,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiengine_switch_layout() != 55791.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_shanti_uniffi_checksum_method_shantiwhisper_preload() != 10039.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_shanti_uniffi_checksum_method_shantiwhisper_transcribe() != 63718.toShort()) {
@@ -2368,6 +2377,8 @@ public object FfiConverterTypeShantiEngine: FfiConverter<ShantiEngine, Pointer> 
  */
 public interface ShantiWhisperInterface {
     
+    fun `preload`(`modelPath`: kotlin.String)
+    
     fun `transcribe`(`modelPath`: kotlin.String, `language`: kotlin.String, `pcmSamples`: List<kotlin.Float>): kotlin.String
     
     fun `unload`()
@@ -2466,6 +2477,18 @@ open class ShantiWhisper: Disposable, AutoCloseable, ShantiWhisperInterface
             UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_clone_shantiwhisper(pointer!!, status)
         }
     }
+
+    
+    @Throws(ShantiException::class)override fun `preload`(`modelPath`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ShantiException) { _status ->
+    UniffiLib.INSTANCE.uniffi_shanti_uniffi_fn_method_shantiwhisper_preload(
+        it, FfiConverterString.lower(`modelPath`),_status)
+}
+    }
+    
+    
 
     
     @Throws(ShantiException::class)override fun `transcribe`(`modelPath`: kotlin.String, `language`: kotlin.String, `pcmSamples`: List<kotlin.Float>): kotlin.String {

@@ -754,6 +754,14 @@ class ShantiInputMethodService : InputMethodService() {
         if (!whisperAudioRecorder.isRecording()) {
             whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
         }
+        if (modelFile != null) {
+            whisperExecutor.execute {
+                runCatching {
+                    (shantiWhisper ?: ShantiWhisper().also { shantiWhisper = it })
+                        .preload(modelFile.absolutePath)
+                }
+            }
+        }
     }
 
     private fun toggleWhisperRecording() {

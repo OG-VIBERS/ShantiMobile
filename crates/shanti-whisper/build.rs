@@ -3,6 +3,7 @@ use std::env;
 fn main() {
     println!("cargo:rerun-if-changed=third_party/whisper.cpp");
 
+    let target = env::var("TARGET").unwrap_or_default();
     let target_family = env::var("CARGO_CFG_TARGET_FAMILY").unwrap_or_default();
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
 
@@ -17,6 +18,8 @@ fn main() {
         .file("third_party/whisper.cpp/ggml-alloc.c")
         .file("third_party/whisper.cpp/ggml-backend.c")
         .file("third_party/whisper.cpp/ggml-quants.c");
+
+    apply_target_simd_flags(&mut c_build, &target);
 
     if target_family == "unix" {
         c_build.flag("-pthread");
@@ -37,6 +40,8 @@ fn main() {
         .define("NDEBUG", None)
         .warnings(false)
         .file("third_party/whisper.cpp/whisper.cpp");
+
+    apply_target_simd_flags(&mut cpp_build, &target);
 
     if target_family == "unix" {
         cpp_build.flag("-pthread");
@@ -85,4 +90,18 @@ fn android_ndk_sysroot_lib_dir() -> Option<std::path::PathBuf> {
         }
     }
     None
+}
+
+fn apply_target_simd_flags(build: &mut cc::Build, target: &str) {
+    match target {
+        "aarch64-linux-android" => {
+            build
+                .flag("-march=armv8.2-a+fp16+dotprod")
+                .flag("-ffast-math");
+        }
+        "armv7-linux-androideabi" => {
+            build.flag("-mfpu=neon");
+        }
+        _ => {}
+    }
 }

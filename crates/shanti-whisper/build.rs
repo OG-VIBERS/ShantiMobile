@@ -50,4 +50,39 @@ fn main() {
     }
 
     cpp_build.compile("whisper");
+
+    if target_os == "android" {
+        if let Some(ndk_lib_dir) = android_ndk_sysroot_lib_dir() {
+            let src = ndk_lib_dir.join("libc++abi.a");
+            let out_dir = std::path::PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
+            let dst = out_dir.join("libc++abi.a");
+            if src.exists() {
+                std::fs::copy(&src, &dst).expect("failed to copy libc++abi.a to OUT_DIR");
+            } else {
+                println!("cargo:rustc-link-search=native={}", ndk_lib_dir.display());
+            }
+        }
+        println!("cargo:rustc-link-lib=static=c++abi");
+    }
+}
+
+fn android_ndk_sysroot_lib_dir() -> Option<std::path::PathBuf> {
+    let ndk_home = env::var_os("ANDROID_NDK_HOME")
+        .or_else(|| env::var_os("NDK_HOME"))
+        .map(std::path::PathBuf::from)?;
+    let target = env::var("TARGET").unwrap_or_default();
+    let ndk_triple = match target.as_str() {
+        "armv7-linux-androideabi" => "arm-linux-androideabi",
+        other if !other.is_empty() => other,
+        _ => return None,
+    };
+    let prebuilt_dir = ndk_home.join("toolchains/llvm/prebuilt");
+    let entries = std::fs::read_dir(prebuilt_dir).ok()?;
+    for entry in entries.flatten() {
+        let candidate = entry.path().join("sysroot/usr/lib").join(ndk_triple);
+        if candidate.is_dir() {
+            return Some(candidate);
+        }
+    }
+    None
 }

@@ -39,6 +39,7 @@ class KeyboardView @JvmOverloads constructor(
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val hudStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val enterStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var surfaceColor = 0
     private var containerColor = 0
@@ -163,6 +164,10 @@ class KeyboardView @JvmOverloads constructor(
         hudPaint.style = Paint.Style.FILL
         hudStrokePaint.style = Paint.Style.STROKE
         hudStrokePaint.strokeWidth = 2f * density
+        enterStrokePaint.style = Paint.Style.STROKE
+        enterStrokePaint.strokeWidth = 1.85f * density
+        enterStrokePaint.strokeCap = Paint.Cap.ROUND
+        enterStrokePaint.strokeJoin = Paint.Join.ROUND
 
         loadThemeColors()
         setBackgroundColor(containerColor)
@@ -457,6 +462,11 @@ class KeyboardView @JvmOverloads constructor(
             subPaint.alpha = 255
         }
 
+        if (key.primaryCode == KeyEvent.KEYCODE_ENTER || key.primaryCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+            drawEnterIcon(canvas, x + width / 2f, keyY + height / 2f, textColor)
+            return
+        }
+
         val rawLabel = activeText(key)
         val formattedLabel = KeyLabelFormatter.displayLabel(rawLabel)
         val isToken = KeyLabelFormatter.isSpecialToken(formattedLabel)
@@ -481,6 +491,23 @@ class KeyboardView @JvmOverloads constructor(
         val textX = x + width / 2f + nudgeX
         val textY = keyY + height / 2f + textBounds.height() / 2f + nudgeY
         canvas.drawText(displayLabel, textX, textY, labelPaint)
+    }
+
+    private fun drawEnterIcon(canvas: Canvas, cx: Float, cy: Float, color: Int) {
+        val hw = 6.5f * density
+        val topY = cy - 4.5f * density
+        val barY = cy + 1.5f * density
+        val head = 3.2f * density
+
+        enterStrokePaint.color = color
+        arrowPath.reset()
+        arrowPath.moveTo(cx + hw, topY)
+        arrowPath.lineTo(cx + hw, barY)
+        arrowPath.lineTo(cx - hw, barY)
+        arrowPath.moveTo(cx - hw + head, barY - head)
+        arrowPath.lineTo(cx - hw, barY)
+        arrowPath.lineTo(cx - hw + head, barY + head)
+        canvas.drawPath(arrowPath, enterStrokePaint)
     }
 
     private fun drawInvertedTCluster(

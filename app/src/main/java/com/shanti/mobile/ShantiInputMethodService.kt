@@ -20,6 +20,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
 import com.shanti.mobile.jni.JniBridge
+import com.shanti.mobile.uniffi.ShantiWhisper
+import java.util.concurrent.Executors
 
 /**
  * ShantiMobile Input Method Service.
@@ -50,6 +52,8 @@ class ShantiInputMethodService : InputMethodService() {
     private var inputContainer: LinearLayout? = null
     private val clipboardHistory = ClipboardHistory()
     private val hardwareKeyboardController = HardwareKeyboardController()
+    private val whisperExecutor = Executors.newSingleThreadExecutor()
+    private var shantiWhisper: ShantiWhisper? = null
     private var activePanel = ImePanel.KEYBOARD
 
     private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
@@ -768,11 +772,42 @@ class ShantiInputMethodService : InputMethodService() {
             whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.IDLE)
             return
         }
-        val durationSec = samples.size.toFloat() / WhisperAudioRecorder.SAMPLE_RATE_HZ
-        whisperVoiceSheetView.setState(
-            WhisperVoiceSheetView.VoiceState.IDLE,
-            String.format("Captured %.1fs audio", durationSec),
-        )
+        val modelFile = whisperModelManager.resolveActiveModelFile(preferredWhisperModel)
+        if (modelFile == null) {
+            whisperVoiceSheetView.setModelAvailable(false)
+            whisperVoiceSheetView.setState(
+                WhisperVoiceSheetView.VoiceState.ERROR,
+                "No offline model installed - tap Models to download or import",
+            )
+            return
+        }
+        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.TRANSCRIBING, "Transcribing...")
+        val langCode = whisperLanguage.code
+        whisperExecutor.execute {
+            val result = runCatching {
+                val engine = shantiWhisper ?: ShantiWhisper().also { shantiWhisper = it }
+                engine.transcribe(modelFile.absolutePath, langCode, samples.toList())
+            }
+            whisperVoiceSheetView.post {
+                result.onSuccess { text ->
+                    val trimmed = text.trim()
+                    if (trimmed.isNotEmpty()) {
+                        whisperVoiceSheetView.setTranscript(trimmed)
+                        whisperVoiceSheetView.setState(WhisperVoiceSheetView.VoiceState.READY)
+                    } else {
+                        whisperVoiceSheetView.setState(
+                            WhisperVoiceSheetView.VoiceState.IDLE,
+                            "No speech detected",
+                        )
+                    }
+                }.onFailure { err ->
+                    whisperVoiceSheetView.setState(
+                        WhisperVoiceSheetView.VoiceState.ERROR,
+                        err.message ?: "Transcription failed",
+                    )
+                }
+            }
+        }
     }
 
     private fun cycleWhisperLanguage() {
@@ -1244,6 +1279,9 @@ class ShantiInputMethodService : InputMethodService() {
         if (::whisperAudioRecorder.isInitialized) {
             whisperAudioRecorder.release()
         }
+        runCatching { shantiWhisper?.unload() }
+        shantiWhisper = null
+        whisperExecutor.shutdownNow()
         clipboardManager.removePrimaryClipChangedListener(clipChangedListener)
         // The engine is process-wide and LayoutManager is a process singleton;
         // releasing it here would leave the singleton pointing at an empty

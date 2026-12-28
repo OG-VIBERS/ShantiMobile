@@ -11,6 +11,7 @@ use shanti_core::{
     ClipItem, ClipboardHistory, Engine, EngineState, JoystickConfig, JoystickSample, KeyMode,
     KeyResult, NavDirection, PressureSensitivity, SpeedCurve, VirtualKey,
 };
+use shanti_whisper::WhisperTranscriber;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -408,6 +409,39 @@ impl ShantiClipboard {
     pub fn items(&self) -> Result<Vec<FfiClipItem>, ShantiError> {
         let guard = self.lock()?;
         Ok(guard.items().iter().map(FfiClipItem::from).collect())
+    }
+}
+
+/// Thread-safe on-device Whisper speech-to-text transcriber exported over UniFFI.
+#[derive(uniffi::Object)]
+pub struct ShantiWhisper {
+    inner: Arc<WhisperTranscriber>,
+}
+
+#[uniffi::export]
+impl ShantiWhisper {
+    #[uniffi::constructor]
+    pub fn new() -> Arc<Self> {
+        Arc::new(Self {
+            inner: Arc::new(WhisperTranscriber::new()),
+        })
+    }
+
+    pub fn transcribe(
+        &self,
+        model_path: String,
+        language: String,
+        pcm_samples: Vec<f32>,
+    ) -> Result<String, ShantiError> {
+        self.inner
+            .transcribe(Path::new(&model_path), &language, &pcm_samples)
+            .map_err(|e| ShantiError::Engine {
+                reason: e.to_string(),
+            })
+    }
+
+    pub fn unload(&self) {
+        self.inner.unload();
     }
 }
 

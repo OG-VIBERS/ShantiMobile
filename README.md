@@ -66,9 +66,11 @@ docs/                       # Documentation (user + developer)
 
 ## License
 
-ShantiMobile is released under the MIT License. Bundled layout, dictionary, and font
-data remain under their original licenses — see `docs/data_attribution.md` and
-`SPEC.md` section 5 for details.
+ShantiMobile is released under **GPL-3.0-or-later** (matching upstream
+OpenBangla-Keyboard-Shanti). Bundled layout, dictionary, font, and speech-recognition
+components remain under their original licenses (including `whisper.cpp` under MIT,
+GPL-3.0-or-later compatible) — see `docs/data_attribution.md` and `SPEC.md` section 5
+for details.
 
 ## Contributing
 

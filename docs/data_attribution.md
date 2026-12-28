@@ -17,13 +17,14 @@ contributors.
 | `assets/layouts/National_Jatiya.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
 | `assets/layouts/Probhat.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
 | `assets/layouts/UniBijoy.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
-| `assets/layouts/kyo.json` | ShantiMobile Arabic Phonetic (Kyo) (shipped by default, disabled by default) | Project license |
-| `assets/layouts/Arabic_Standard.json` | PC Arabic 101 standard layout (shipped by default, disabled by default) | Standard keymap / project license |
+| `assets/layouts/kyo.json` | ShantiMobile Arabic Phonetic (Kyo) (shipped by default, disabled by default) | GPL-3.0-or-later |
+| `assets/layouts/Arabic_Standard.json` | PC Arabic 101 standard layout (shipped by default, disabled by default) | GPL-3.0-or-later |
 | `assets/dictionary.json` | OpenBangla / riti | OpenBangla / riti contributors |
 | `assets/regex.json` | OpenBangla / riti phonetic patterns | OpenBangla / riti contributors |
 | `assets/suffix.json` | OpenBangla / riti suffix inflection | OpenBangla / riti contributors |
-| `assets/arabic_dictionary.json` | Arabic word list for RTL candidate suggestions | Project license |
+| `assets/arabic_dictionary.json` | Arabic word list for RTL candidate suggestions | GPL-3.0-or-later |
 | `assets/kalpurush.ttf` | Kalpurush Bengali font | SIL OFL (verify) |
+| `whisper.cpp` (on-device STT) | Georgi Gerganov and whisper.cpp contributors | MIT (GPL-3.0-or-later compatible) |
 
 ## Repositories & Engine Attribution
 
@@ -36,18 +37,21 @@ Keyboard.
 - riti: https://github.com/OpenBangla/riti
 - okkhor: https://github.com/OpenBangla/okkhor
 - Avro Keyboard: https://www.omicronlab.com/avro-keyboard.html
+- whisper.cpp: https://github.com/ggml-org/whisper.cpp
 
 ## License
 
-The repository `LICENSE` file specifies the **MIT License**, while `SPEC.md`
-and OpenBangla-derived assets reference **GPL v3+** for compatibility with
-OpenBangla Keyboard and `riti`. Bundled data files and fonts remain subject to
-their respective upstream licenses (OmicronLab, OpenBangla, and SIL OFL).
+ShantiMobile is licensed under **GPL-3.0-or-later** (see `LICENSE`), matching
+upstream OpenBangla Keyboard, `riti`, and `okkhor`. Bundled data files, fonts,
+and third-party components remain subject to their respective upstream licenses:
+OmicronLab / MPL-2.0 (Avro Keyboard), SIL OFL (`kalpurush.ttf`), and MIT
+(`whisper.cpp`, GPL-3.0-or-later compatible).
 
 ## Privacy Policy
 
 - Typing, phonetic conversion, dictionary lookup, and layout transforms run 100% offline on-device.
+- ShantiMobile requests zero network (`INTERNET`) permission and zero storage permissions.
 - ShantiMobile collects zero telemetry, analytics, or keystroke logs.
 - Clipboard history stays strictly local on the device and is never transmitted.
 - Password and masked fields automatically bypass composing and candidate suggestions (`M11`).
-- Optional Whisper speech-to-text models are downloaded only when initiated by the user and stored locally in `no_backup_dir/whisper/`.
+- Optional Whisper speech-to-text models are downloaded via external browser links and imported locally using Android's Storage Access Framework (`OpenDocument`), remaining stored locally in `no_backup_dir/whisper/`.

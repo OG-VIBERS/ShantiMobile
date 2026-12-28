@@ -2,6 +2,7 @@
 name = "shanti-uniffi"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 [lib]
 name = "shanti_uniffi"
@@ -14,6 +15,7 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 shanti-core = { path = "../shanti-core" }
+shanti-whisper = { path = "../shanti-whisper" }
 thiserror = "2"
 uniffi = { version = "0.29.5", features = ["cli"] }
 

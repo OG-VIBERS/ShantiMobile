@@ -92,14 +92,14 @@ object LayoutCredits {
             id = "kyo",
             name = "Arabic Phonetic (Kyo)",
             source = "ShantiMobile Contributors (kyo.json)",
-            license = "MIT / GPL v3+ compatible",
+            license = "GPL-3.0-or-later",
             url = SHANTIMOBILE_REPO,
         ),
         CreditEntry(
             id = "Arabic_Standard",
             name = "Arabic Standard (101)",
             source = "PC Arabic 101 Standard / ShantiMobile",
-            license = "Standard keymap / MIT",
+            license = "GPL-3.0-or-later",
             url = SHANTIMOBILE_REPO,
         ),
     )
@@ -130,7 +130,7 @@ object LayoutCredits {
             id = "arabic_dictionary.json",
             name = "Arabic Word List (arabic_dictionary.json)",
             source = "ShantiMobile Contributors",
-            license = "MIT / GPL v3+ compatible",
+            license = "GPL-3.0-or-later",
             url = SHANTIMOBILE_REPO,
         ),
         CreditEntry(
@@ -140,19 +140,29 @@ object LayoutCredits {
             license = "SIL OFL",
             url = "https://github.com/OpenBangla/OpenBangla-Keyboard",
         ),
+        CreditEntry(
+            id = "whisper.cpp",
+            name = "whisper.cpp (On-device Speech Recognition)",
+            source = "Georgi Gerganov and whisper.cpp contributors",
+            license = "MIT (GPL-3.0-or-later compatible)",
+            url = "https://github.com/ggml-org/whisper.cpp",
+        ),
     )
 
     const val LICENSE_SUMMARY: String =
-        "ShantiMobile repository LICENSE: MIT License. Upstream engine and bundled data remain " +
-            "subject to their respective licenses: GPL v3+ (OpenBangla-Keyboard / riti / okkhor), " +
-            "MPL-2.0 / OmicronLab terms (Avro Keyboard), and SIL OFL (kalpurush.ttf)."
+        "ShantiMobile is licensed under GPL-3.0-or-later (matching upstream " +
+            "OpenBangla-Keyboard / riti / okkhor). Upstream and bundled assets remain " +
+            "subject to their respective licenses: MPL-2.0 / OmicronLab terms (Avro Keyboard), " +
+            "SIL OFL (kalpurush.ttf), and MIT (whisper.cpp, GPL-3.0-or-later compatible)."
 
     const val PRIVACY_POLICY: String =
         "100% offline typing: all layout mapping, dictionary lookup, and phonetic transliteration " +
             "run locally on-device with zero telemetry, analytics, or keystroke logging. " +
+            "ShantiMobile requests zero network (INTERNET) permission and zero storage permissions. " +
             "Clipboard history stays local on your device. Password and masked fields automatically " +
-            "bypass composing and suggestions. Optional Whisper voice models download only on " +
-            "explicit user action and remain stored locally."
+            "bypass composing and suggestions. Optional Whisper voice models are downloaded via " +
+            "external browser links and imported locally using Android's Storage Access Framework " +
+            "(OpenDocument), remaining stored locally."
 
     private val layoutById: Map<String, CreditEntry> = BUNDLED_LAYOUTS.associateBy { it.id }
 
@@ -166,7 +176,7 @@ object LayoutCredits {
             return "Credits: ${credit.source} (${credit.license})\n${credit.url}"
         }
         return if (layoutId == "en_qwerty") {
-            "Credits: ShantiMobile System QWERTY (MIT)\n$SHANTIMOBILE_REPO"
+            "Credits: ShantiMobile System QWERTY (GPL-3.0-or-later)\n$SHANTIMOBILE_REPO"
         } else {
             "Credits: $displayName (Custom installed layout)"
         }

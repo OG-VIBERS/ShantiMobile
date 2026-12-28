@@ -6,8 +6,12 @@ members = [
     "crates/shanti-paths",
     "crates/shanti-config",
     "crates/shanti-core",
+    "crates/shanti-whisper",
     "crates/shanti-uniffi",
 ]
+
+[workspace.package]
+license = "GPL-3.0-or-later"
 
 [profile.release]
 opt-level = "z"

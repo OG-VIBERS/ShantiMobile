@@ -41,6 +41,7 @@ class LayoutCreditsTest {
         assertTrue("suffix.json" in assetIds)
         assertTrue("arabic_dictionary.json" in assetIds)
         assertTrue("kalpurush.ttf" in assetIds)
+        assertTrue("whisper.cpp" in assetIds)
 
         val repoUrls = LayoutCredits.UPSTREAM_REPOS.map { it.url }
         assertTrue(LayoutCredits.SHANTIMOBILE_REPO in repoUrls)
@@ -52,14 +53,21 @@ class LayoutCreditsTest {
 
     @Test
     fun licenseSummaryAndPrivacyPolicyCoverKeyTerms() {
-        assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("MIT"))
-        assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("GPL v3+"))
+        assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("GPL-3.0-or-later"))
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("MPL-2.0"))
         assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("SIL OFL"))
+        assertTrue(LayoutCredits.LICENSE_SUMMARY.contains("whisper.cpp"))
         assertTrue(LayoutCredits.PRIVACY_POLICY.contains("offline", ignoreCase = true))
+        assertTrue(LayoutCredits.PRIVACY_POLICY.contains("INTERNET"))
+        assertTrue(LayoutCredits.PRIVACY_POLICY.contains("zero storage permissions"))
+        assertTrue(LayoutCredits.PRIVACY_POLICY.contains("OpenDocument"))
 
         val footer = LayoutCredits.formatPreviewFooter("kyo", "Kyo (Arabic)")
         assertTrue(footer.contains("ShantiMobile"))
+        assertTrue(footer.contains("GPL-3.0-or-later"))
         assertTrue(footer.contains(LayoutCredits.SHANTIMOBILE_REPO))
+
+        val qwertyFooter = LayoutCredits.formatPreviewFooter("en_qwerty", "English (QWERTY)")
+        assertTrue(qwertyFooter.contains("GPL-3.0-or-later"))
     }
 }

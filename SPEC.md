@@ -83,7 +83,7 @@ Every feature below exists in ShantiKeyboard (desktop) per `README.adoc` (Featur
 ### 2.1 On-Device Whisper Voice Recognition (M8)
 
 - **Inference & audio capture:** Run quantized GGML/Whisper models completely on-device (`whisper.cpp` via JNI or `whisper-rs` gated behind a Cargo feature flag) fed by `AudioRecord` capturing 16 kHz mono 32-bit float PCM, with Android's System Voice IME (`SpeechRecognizer`) available as an optional fallback in settings.
-- **Model storage & variants:** Never bundle Whisper weights in the APK. Store downloaded or locally imported `.bin` GGML models under `no_backup_dir/whisper/` (`Tiny ~40MB`, `Base ~60MB`, `Small ~190MB`). Quantized `Small` (Q5) is recommended for Bangla recognition accuracy.
+- **Model storage & variants:** Never bundle Whisper weights in the APK. ShantiMobile requests zero network (`INTERNET`) permission and zero storage permissions; optional `.bin` GGML models (`Tiny ~40MB`, `Base ~60MB`, `Small ~190MB`) are downloaded via external browser links and imported locally via Android's Storage Access Framework (`OpenDocument`) into `no_backup_dir/whisper/`. Quantized `Small` (Q5) is recommended for Bangla recognition accuracy.
 - **Permission & Voice Sheet UI:** Request `RECORD_AUDIO` at runtime on first mic tap (redirecting cleanly if denied). The in-IME Voice Sheet provides a language pill cycling `Bangla (bn)` / `English (en)` / `Auto`, active model badge, animated waveform, explicit states (`Tap mic to speak`, `Listening...`, `Transcribing with Whisper...`), live transcript preview, `Record`/`Stop`, `Cancel`/`Insert` into the active `InputConnection`, and a `Models` shortcut to Settings.
 - **Offline privacy guarantee:** Audio capture, inference, and model storage execute 100% locally on the device; no audio buffers or transcripts are sent to external servers when Whisper is active.
 
@@ -256,8 +256,9 @@ ShantiMobile bundles layout/dictionary data derived from OpenBangla Keyboard and
 | `Avro_Easy.json`, `Borno.json`, `Munir_Optima.json`, `National_Jatiya.json`, `Probhat.json`, `UniBijoy.json` | OpenBangla / Avro Keyboard | OpenBangla / OmicronLab |
 | `dictionary.json`, `regex.json`, `suffix.json` | OpenBangla / riti | OpenBangla / riti contributors |
 | `kalpurush.ttf` | Kalpurush Bengali font | SIL OFL / font license (verify) |
+| `whisper.cpp` (on-device STT) | Georgi Gerganov and whisper.cpp contributors | MIT (GPL-3.0-or-later compatible) |
 
-All retained engine/data attribution goes to OpenBangla Keyboard and `riti` contributors. ShantiMobile itself is GPL v3+ (matching ShantiKeyboard).
+All retained engine/data attribution goes to OpenBangla Keyboard and `riti` contributors. ShantiMobile itself is licensed under **GPL-3.0-or-later** (matching OpenBangla-Keyboard-Shanti / `riti` / `okkhor`).
 
 ---
 

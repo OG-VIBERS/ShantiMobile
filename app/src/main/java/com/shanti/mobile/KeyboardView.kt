@@ -802,11 +802,26 @@ class KeyboardView @JvmOverloads constructor(
             }
             return
         }
+        if (ctrl && key.primaryCode !in CTRL_BYPASS_MODIFIERS) {
+            listener?.onKey(key.primaryCode, key.primaryCode)
+            return
+        }
         when (KeyDispatch.actionFor(key, layout, activeOutput(key) != null)) {
             KeyAction.TEXT -> listener?.onText(activeText(key))
             KeyAction.KEY -> listener?.onKey(key.primaryCode, key.primaryCode)
             KeyAction.NONE -> Unit
         }
+    }
+
+    companion object {
+        private val CTRL_BYPASS_MODIFIERS = setOf(
+            KeyEvent.KEYCODE_SHIFT_LEFT,
+            KeyEvent.KEYCODE_SHIFT_RIGHT,
+            KeyEvent.KEYCODE_CAPS_LOCK,
+            KeyEvent.KEYCODE_CTRL_LEFT,
+            KeyEvent.KEYCODE_ALT_LEFT,
+            KeyEvent.KEYCODE_ALT_RIGHT,
+        )
     }
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {

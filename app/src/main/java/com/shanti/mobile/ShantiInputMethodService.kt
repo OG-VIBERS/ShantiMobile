@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.KeyEvent
@@ -550,9 +551,12 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     private fun onKeyTap(primaryCode: Int, keyCode: Int) {
-        if (isCtrl && handleCtrlShortcut(keyCode)) {
+        if (isCtrl && keyCode !in CTRL_PASSTHROUGH_MODIFIERS) {
+            handleCtrlShortcut(keyCode)
             isCtrl = false
             keyboardView.setCtrl(false)
+            clearOneShotShift()
+            updateCandidates()
             return
         }
         when (keyCode) {
@@ -601,25 +605,38 @@ class ShantiInputMethodService : InputMethodService() {
         }
     }
 
-    private fun handleCtrlShortcut(keyCode: Int): Boolean {
-        val ic = currentInputConnection ?: return false
-        val actionId = when (keyCode) {
-            KeyEvent.KEYCODE_C -> android.R.id.copy
-            KeyEvent.KEYCODE_V -> android.R.id.paste
-            KeyEvent.KEYCODE_X -> android.R.id.cut
-            KeyEvent.KEYCODE_A -> android.R.id.selectAll
-            KeyEvent.KEYCODE_Z -> android.R.id.undo
-            else -> return false
-        }
+    private fun handleCtrlShortcut(keyCode: Int) {
         cancelDeadKey()
         if (jniBridge.getComposing().isNotEmpty()) {
             jniBridge.finishComposing()
             jniBridge.clearComposing()
             candidatesView.clear()
         }
-        ic.performContextMenuAction(actionId)
-        updateCandidates()
-        return true
+        val ic = currentInputConnection ?: return
+        when (PcShortcuts.resolveCtrlAction(keyCode, isShifted)) {
+            CtrlAction.COPY -> ic.performContextMenuAction(android.R.id.copy)
+            CtrlAction.CUT -> ic.performContextMenuAction(android.R.id.cut)
+            CtrlAction.PASTE -> ic.performContextMenuAction(android.R.id.paste)
+            CtrlAction.SELECT_ALL -> ic.performContextMenuAction(android.R.id.selectAll)
+            CtrlAction.UNDO -> ic.performContextMenuAction(android.R.id.undo)
+            CtrlAction.REDO -> ic.performContextMenuAction(android.R.id.redo)
+            CtrlAction.DELETE_WORD -> {
+                val before = ic.getTextBeforeCursor(256, 0)?.toString().orEmpty()
+                val count = PcShortcuts.previousWordCodePoints(before)
+                if (count > 0) {
+                    ic.deleteSurroundingTextInCodePoints(count, 0)
+                }
+            }
+            CtrlAction.FORWARD_CTRL_KEY -> {
+                val now = SystemClock.uptimeMillis()
+                var ctrlMeta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+                if (isShifted) {
+                    ctrlMeta = ctrlMeta or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+                }
+                ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, ctrlMeta))
+                ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, ctrlMeta))
+            }
+        }
     }
 
     private fun sendTabKey() {
@@ -861,9 +878,11 @@ class ShantiInputMethodService : InputMethodService() {
             NavDirection.DOWN_LEFT -> listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
             NavDirection.DOWN_RIGHT -> listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
         }
+        val meta = PcShortcuts.navMetaState(isCtrl, isShifted)
+        val now = SystemClock.uptimeMillis()
         for (keyCode in codes) {
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta))
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta))
         }
     }
 
@@ -1348,4 +1367,17 @@ class ShantiInputMethodService : InputMethodService() {
     }
 
     enum class SwipeDirection { Left, Right, Up, Down }
+
+    companion object {
+        private val CTRL_PASSTHROUGH_MODIFIERS = setOf(
+            KeyEvent.KEYCODE_SHIFT_LEFT,
+            KeyEvent.KEYCODE_SHIFT_RIGHT,
+            KeyEvent.KEYCODE_CAPS_LOCK,
+            KeyEvent.KEYCODE_CTRL_LEFT,
+            KeyEvent.KEYCODE_ALT_LEFT,
+            KeyEvent.KEYCODE_ALT_RIGHT,
+            ShantiKeyCodes.EMOJI,
+            KeyEvent.KEYCODE_LANGUAGE_SWITCH,
+        )
+    }
 }
